@@ -14,3 +14,6 @@
 | D11 | Keep GitHub canonical and use Sites as the deployment target | Sites provisioned a separate source remote. Release the same commit and its static build to Sites from the GitHub checkout. |
 | D12 | Use scripted guide previews for M1 | The welcome buttons introduce each path. Persona selection, questions and routing wait for the relevant milestones. |
 | D13 | Ground the shell in public Marvin references | Marvin’s public member page informed the healthcare-worker and human-care framing. The design system supplied the palette and typography. The guide illustration is original. |
+| D14 | Use preset fictional scenario flags for the safety gate | Both entries pass a gate. The urgent fixture interrupts at the gate, with real U.S. resource numbers listed for context. No answers are used to infer urgency. |
+| D15 | Keep answers while reviewing, then discard dependent answers on edit | Back preserves choices. Submitting an unchanged answer keeps the existing path. Submitting an edit or choosing skip after answering drops the downstream path. |
+| D16 | End M2 before care options | Guided onboarding ends after support preference. Sample exploration ends after its required safety gate while M3 options are pending. |

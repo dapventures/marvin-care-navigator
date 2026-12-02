@@ -2,7 +2,7 @@
 
 Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-**Status:** M0 and M1 implemented. The welcome screen has two fictional guide previews. Adaptive onboarding starts in M2.
+**Status:** M0–M2 implemented. The private demo covers fictional scenario selection, a required safety gate and adaptive onboarding. M3 will add the simulated care outcomes.
 
 ## Product direction
 Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
@@ -28,15 +28,16 @@ Requires Node.js 20.19+ on the 20.x line, or 22.12+.
 ```sh
 npm ci
 npm run dev
+npm test
 npm run build
 npm run preview
 ```
 
-Use the URL printed by Vite. `dev` serves the editable app, `build` type-checks and writes `dist/`, and `preview` serves that production build.
+Use the URL printed by Vite. `dev` serves the editable app, `test` runs the onboarding state tests, `build` type-checks and writes `dist/`, and `preview` serves that production build.
 
 ## Technical approach
 
-React and TypeScript render the shell. Vite builds static assets. Guide preview copy lives in `src/guide.ts`; view state is held in memory. The welcome actions show short scripted introductions. The persona picker, questions, safety gate, routing, outcomes and events are later milestones.
+React and TypeScript render the shell. Vite builds static assets. Question copy and choices live in `src/guide.ts`. Pure transitions in `src/onboarding.ts` manage the in-memory path, including back, edits, skip and reset. Guided entry adapts to the selected intent. Sample exploration goes from the safety gate to the end of the M2 preview. The urgent fixture stops at the gate on either path. M3 adds the care options and mock handoffs. Local event logging is scoped to M4.
 
 ## ChatGPT Sites
 

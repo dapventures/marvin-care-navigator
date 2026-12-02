@@ -42,3 +42,17 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Scope decisions:** Used the repo palette, system fonts and public Marvin references. Each preview returns to the welcome screen. Persona selection and adaptive routing are deferred.
 
 **Verification:** Clean install and production build passed. Browser checks covered mobile and desktop layouts, keyboard entry and return, visible focus, labels, contrast and motion. See the [test plan](TEST_PLAN.md). The implementation commit includes this entry.
+
+### PD-009 — Adaptive onboarding (2026-12-01, excerpt)
+
+> Build out the actual adaptive onboarding experience with Marvin guiding the member through short questions and selectable responses. I want it to feel like a guided experience rather than a survey or chatbot.
+>
+> Questions and acknowledgements should adapt based on previous selections. Keep the options relevant and easy to scan, with one question per screen, progress indication, back navigation and skip where appropriate.
+>
+> Separate the question config and branching logic from the UI. If a member changes an earlier answer make sure any incompatible downstream answers are cleared.
+
+**Output:** Built the fictional scenario picker, safety gate, adaptive intent and context questions, support preference, and an end screen before care options. Kept the M1 palette and avatar. Separated question content, pure transitions and rendering.
+
+**Scope decisions:** Used an explicit urgent fixture and placed the two U.S. resource numbers at the gate. Kept the clinical-review fixture and care outcomes in M3. Retained answers when using Back and dropped later answers once an earlier change was confirmed.
+
+**Verification:** See the [M2 test evidence](TEST_PLAN.md#m2-evidence). The implementation commit includes this entry.

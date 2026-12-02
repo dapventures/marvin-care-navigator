@@ -200,3 +200,100 @@ h1 {
   .illustration { max-width: 20rem; }
   .intro { margin-block: 1.2rem 1.65rem; }
 }
+
+.flow-page { padding-top: clamp(.875rem, 3vh, 2.5rem); }
+
+.flow {
+  display: grid;
+  max-width: 61rem;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background: var(--white);
+}
+
+.guide-panel {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: .5rem 1rem;
+  background: radial-gradient(ellipse at 42% 42%, #eeecff 5%, var(--lavender) 80%);
+}
+
+.guide-panel .illustration { width: 4.25rem; flex: none; }
+.guide-panel .spark-large, .guide-panel .spark-small { font-size: .7rem; }
+.guide-panel .guide-label { margin: 0; }
+.guide-note { margin: .25rem 0 0; font-size: .875rem; line-height: 1.4; }
+
+.flow-content { min-width: 0; padding: .75rem clamp(1rem, 4vw, 3rem) 1.5rem; }
+.flow-content h1 { max-width: 21ch; font-size: clamp(2rem, 4.5vw, 3.05rem); }
+.flow-content .intro { max-width: 54ch; margin: .65rem 0 1rem; }
+
+.flow-nav, .flow-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.flow-nav { justify-content: space-between; margin: 0 -.55rem .55rem; }
+.flow-actions { margin-top: 1rem; }
+.flow-actions .primary { flex: 1 1 12rem; }
+.flow-actions .quiet { flex: 1 1 10rem; }
+
+.quiet {
+  min-height: 2.75rem;
+  padding-inline: .55rem;
+  background: transparent;
+  color: var(--purple);
+  font-size: .875rem;
+}
+.quiet:hover { background: #f4f3fe; }
+.primary:disabled {
+  background: #efeee8;
+  color: var(--muted);
+  cursor: default;
+}
+
+.progress { margin-bottom: 1rem; }
+.progress p { margin: 0 0 .375rem; color: var(--muted); font-size: .875rem; font-weight: 650; }
+.progress-track { display: flex; gap: .25rem; }
+.progress-track span { flex: 1; height: .3rem; border-radius: 99rem; background: #e5e1f3; }
+.progress-track .progress-filled { background: var(--purple); }
+
+.choices { display: grid; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 3rem;
+  padding: .625rem .75rem;
+  border: 1px solid #8b879e;
+  border-radius: .75rem;
+  cursor: pointer;
+}
+.choice-card:hover { background: #f7f6fe; }
+.choice-card:has(input:checked) { background: #f0edfd; border-color: var(--purple); }
+.choice-card:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+.choice-card input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--purple); }
+.choice-card input:focus-visible { outline: none; }
+.choice-label { display: block; font-weight: 650; line-height: 1.35; }
+.choice-detail { display: block; margin-top: .2rem; color: var(--muted); font-size: .875rem; line-height: 1.35; }
+
+.resource-card {
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--cream);
+}
+.resource-card h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.resource-card p { margin: .35rem 0; line-height: 1.5; }
+
+@media (min-width: 46rem) {
+  .flow { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+  .guide-panel {
+    flex-direction: column;
+    justify-content: center;
+    padding: 2rem 1.4rem;
+    text-align: center;
+  }
+  .guide-panel .illustration { width: 10rem; }
+  .guide-panel .spark-large { font-size: 1.5rem; }
+  .guide-panel .spark-small { font-size: 1rem; }
+  .flow-content { padding-bottom: 2rem; }
+  .flow-actions { max-width: 26rem; }
+}
