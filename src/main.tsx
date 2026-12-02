@@ -1,13 +1,14 @@
 import { useEffect, useReducer, useRef, useState, type Dispatch, type Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  barrierHelp, feedbackChoices, handoffChoices, learningCopy, pathwayChoices, pathways, review,
+  barrierHelp, feedbackChoices, getCareCopy, getHandoffChoices, learningCopy, pathwayChoices,
   type Destination, type Feedback,
 } from './care'
-import { entryChoices, fixtures, type FixtureId, type Question } from './guide'
+import { entryChoices, fixtures, hasUnmetSupport, type Answer, type FixtureId, type Question } from './guide'
 import {
-  currentVisit, getAcknowledgment, getDestination, getLearningPathway, getQuestion, getSignals,
-  initialFlow, transition, type FlowAction, type FlowState,
+  currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
+  getLearningPathway, getQuestion, getSignals,
+  initialFlow, transition, type FlowAction,
 } from './onboarding'
 import './styles.css'
 
@@ -32,24 +33,33 @@ function GuideIllustration() {
 
 function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue' }: {
   question: Question
-  answer: string | null | undefined
+  answer: Answer | undefined
   dispatch: Dispatch<FlowAction>
   submitLabel?: string
 }) {
-  const [selected, setSelected] = useState(answer ?? '')
+  const [selected, setSelected] = useState(typeof answer === 'string' ? answer : '')
+  const [checked, setChecked] = useState<readonly string[]>(Array.isArray(answer) ? answer : [])
   const singleChoice = question.choices.length === 1 ? question.choices[0] : undefined
+
+  function toggle(id: string) {
+    if (checked.includes(id)) setChecked(checked.filter((item) => item !== id))
+    else if (id === 'prefer_not') setChecked([id])
+    else setChecked([...checked.filter((item) => item !== 'prefer_not'), id])
+  }
 
   return (
     <form onSubmit={(event) => {
       event.preventDefault()
-      dispatch({ type: 'answer', choice: singleChoice?.id ?? selected })
+      if (question.multiple) dispatch({ type: 'concerns', choices: checked })
+      else dispatch({ type: 'answer', choice: singleChoice?.id ?? selected })
     }}>
       {!singleChoice && (
         <fieldset className="choices" aria-labelledby="flow-heading" aria-describedby="question-prompt">
           {question.choices.map((choice) => (
             <label className="choice-card" key={choice.id}>
-              <input type="radio" name="answer" value={choice.id}
-                checked={selected === choice.id} onChange={() => setSelected(choice.id)} />
+              <input type={question.multiple ? 'checkbox' : 'radio'} name="answer" value={choice.id}
+                checked={question.multiple ? checked.includes(choice.id) : selected === choice.id}
+                onChange={() => question.multiple ? toggle(choice.id) : setSelected(choice.id)} />
               <span>
                 <span className="choice-label">{choice.label}</span>
                 {choice.detail && <span className="choice-detail">{choice.detail}</span>}
@@ -59,7 +69,7 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
         </fieldset>
       )}
       <div className="flow-actions">
-        <button className="button primary" type="submit" disabled={!singleChoice && !selected}>
+        <button className="button primary" type="submit" disabled={!singleChoice && (question.multiple ? checked.length === 0 : !selected)}>
           {singleChoice?.label ?? submitLabel}
         </button>
         {question.optional && (
@@ -94,57 +104,80 @@ function DemoControls({ fixture, dispatch }: { fixture: FixtureId; dispatch: Dis
   )
 }
 
-function StepHeading({ title, heading, described }: {
+function StepHeading({ title, heading }: {
   title: string
   heading: Ref<HTMLHeadingElement>
-  described?: boolean
 }) {
   return (
-    <h1 id="flow-heading" tabIndex={-1} ref={heading} aria-describedby={described ? 'guide-note' : undefined}>
+    <h1 id="flow-heading" tabIndex={-1} ref={heading}>
       {title}
     </h1>
   )
 }
 
-function AccessHelp({ barrier, destination }: { barrier?: string | null; destination?: Destination }) {
+type Signals = ReturnType<typeof getSignals>
+type Summary = ReturnType<typeof getIntakeSummary>
+
+function IntakeDetails({ items }: { items: Summary }) {
+  return (
+    <dl className="intake-details">
+      {items.map(({ label, value }) => (
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+      ))}
+    </dl>
+  )
+}
+
+function AccessHelp({ barrier, destination, signals }: {
+  barrier?: string | null
+  destination?: Destination
+  signals: Signals
+}) {
   const help = barrier && barrierHelp[barrier]
   if (!help) return null
   return (
     <details className="access-help">
       <summary>{help.title}</summary>
-      <p>{barrier === 'first_step' && destination ? learningCopy(destination) : help.body}</p>
+      <p>{barrier === 'first_step' && destination ? learningCopy(destination, signals) : help.body}</p>
     </details>
   )
 }
 
 function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   destination: Destination
-  signals: ReturnType<typeof getSignals>
+  signals: Signals
   feedback?: Feedback
   heading: Ref<HTMLHeadingElement>
   dispatch: Dispatch<FlowAction>
 }) {
   const clinical = destination === 'review'
-  const pathway = destination === 'review' ? review : pathways[destination]
+  const pathway = getCareCopy(destination, signals)
   const ready = signals.readiness === 'ready'
   const choose = (choice: string) => dispatch({ type: 'answer', choice })
   const label = ready ? pathway.cta : clinical ? 'See what a clinician review involves' : 'See how it works'
 
   return (
     <>
-      <p className="guide-label">{clinical ? 'Clinical next step' : 'Your selected pathway'}</p>
-      <StepHeading title={pathway.title}
-        heading={heading} described={Boolean(signals.context && signals.context !== 'general')} />
-      {clinical && signals.preference === 'cbt' && <p className="intro">You’d like to explore self-guided CBT.</p>}
-      {clinical && signals.preference === undefined && signals.initialInterest === 'cbt' && (
-        <p className="intro">This sample journey started with interest in self-guided CBT.</p>
+      <p className="guide-label">{clinical ? 'Clinical next step' : destination === 'existing_therapy' ? 'Current support' : 'Your selected pathway'}</p>
+      <StepHeading title={pathway.title} heading={heading} />
+      {clinical && (signals.preference === 'cbt' || signals.intent === 'independent') && (
+        <p className="intro">You’re interested in self-guided CBT.</p>
+      )}
+      {clinical && signals.helpfulness === 'insufficient' && (
+        <p className="intro">You shared that your current support helps and you still need more support.</p>
+      )}
+      {clinical && signals.medication === 'unsure' && (
+        <p className="intro">You’re still unsure about discussing medication.</p>
+      )}
+      {destination === 'existing_therapy' && hasUnmetSupport(signals.helpfulness) && (
+        <p className="intro">You indicated that your current support is falling short or your needs have changed.</p>
       )}
       <p className="intro">{pathway.description}</p>
       <div className="flow-actions outcome-actions">
         <button className="button primary" onClick={() => choose(ready ? 'proceed' : 'learn')}>{label}</button>
         {!ready && <button className="button secondary" onClick={() => choose('proceed')}>{pathway.cta}</button>}
       </div>
-      <AccessHelp barrier={signals.barrier} destination={destination} />
+      <AccessHelp barrier={signals.barrier} destination={destination} signals={signals} />
       <button className="button quiet compare-button" onClick={() => choose('compare')}>Compare support options</button>
       <fieldset className="outcome-section relevance">
         <legend>Does this next step feel relevant? <span>(Optional)</span></legend>
@@ -162,18 +195,20 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   )
 }
 
-function CareHandoff({ destination, answer, heading, dispatch }: {
+function CareHandoff({ destination, answer, signals, intake, heading, dispatch }: {
   destination: Destination
-  answer?: string | null
+  answer?: Answer
+  signals: Signals
+  intake: Summary
   heading: Ref<HTMLHeadingElement>
   dispatch: Dispatch<FlowAction>
 }) {
-  const pathway = destination === 'review' ? review : pathways[destination]
+  const pathway = getCareCopy(destination, signals)
   const question = {
     section: 'Simulated Marvin experience',
     title: pathway.handoffTitle,
     prompt: pathway.handoffIntro,
-    choices: handoffChoices[destination],
+    choices: getHandoffChoices(destination, signals),
   }
 
   return (
@@ -181,8 +216,15 @@ function CareHandoff({ destination, answer, heading, dispatch }: {
       <p className="guide-label">{question.section}</p>
       <StepHeading title={question.title} heading={heading} />
       <p className="intro" id="question-prompt">{question.prompt}</p>
+      {destination !== 'cbt' && intake.length > 0 && (
+        <details className="access-help">
+          <summary>What you could bring up</summary>
+          <IntakeDetails items={intake} />
+        </details>
+      )}
       <QuestionControls key={destination} question={question} answer={answer} dispatch={dispatch}
-        submitLabel={destination === 'therapy' ? 'Simulate booking' : 'Simulate a referral inquiry'} />
+        submitLabel={destination === 'therapy' ? 'Simulate booking'
+          : destination === 'existing_therapy' ? 'Simulate the follow-up' : 'Simulate a referral inquiry'} />
     </>
   )
 }
@@ -209,8 +251,8 @@ function App() {
   const question = getQuestion(state)
   const destination = getDestination(state)
   const learning = step === 'learn' ? getLearningPathway(state) : undefined
-  const acknowledgment = getAcknowledgment(state)
-  const finalChoice = destination && handoffChoices[destination].find(({ id }) => id === signals.finalAction)
+  const assessment = step === 'assessment' ? getAssessment(state) : undefined
+  const finalChoice = destination && getHandoffChoices(destination, signals).find(({ id }) => id === signals.finalAction)
 
   return (
     <>
@@ -246,7 +288,6 @@ function App() {
               <GuideIllustration />
               <div>
                 <p className="guide-label">Your Marvin guide</p>
-                {acknowledgment && <p className="guide-note" id="guide-note">{acknowledgment}</p>}
               </div>
             </div>
             <div className="flow-content">
@@ -260,9 +301,35 @@ function App() {
               {question && (
                 <>
                   <p className="guide-label">{question.section}</p>
-                  <StepHeading title={question.title} heading={heading} described={Boolean(acknowledgment)} />
+                  <StepHeading title={question.title} heading={heading} />
                   <p className="intro" id="question-prompt">{question.prompt}</p>
-                  <QuestionControls key={step} question={question} answer={answer} dispatch={dispatch} />
+                  <QuestionControls key={step} question={question} answer={getDefaultAnswer(state)} dispatch={dispatch} />
+                </>
+              )}
+
+              {assessment && (
+                <>
+                  <p className="guide-label">Your options</p>
+                  <StepHeading title="Review your intake summary" heading={heading} />
+                  {signals.intent && (
+                    <section className="intake-panel" aria-labelledby="intake-heading">
+                      <h2 id="intake-heading">What you shared</h2>
+                      <IntakeDetails items={getIntakeSummary(state)} />
+                    </section>
+                  )}
+                  <section className="intake-panel" aria-labelledby="assessment-heading">
+                    <h2 id="assessment-heading">Fictional assessment record</h2>
+                    <p>{assessment.note}</p>
+                    <h3>Clinician-reviewed result</h3>
+                    <p>{assessment.status === 'psychiatric_review'
+                      ? 'Further clinician review to consider psychiatric assessment.'
+                      : assessment.status === 'reviewed_no_followup'
+                        ? 'The sample record has no recommendation for additional clinical review.'
+                        : 'Clinical status is unknown in this sample. A clinician-reviewed result is unavailable.'}</p>
+                  </section>
+                  <div className="flow-actions">
+                    <button className="button primary" onClick={() => choose('continue')}>Continue to care options</button>
+                  </div>
                 </>
               )}
 
@@ -290,7 +357,7 @@ function App() {
                       </button>
                     ))}
                   </div>
-                  <AccessHelp barrier={signals.barrier} />
+                  <AccessHelp barrier={signals.intent === 'benefits' ? 'access_cost' : signals.barrier} signals={signals} />
                 </>
               )}
 
@@ -301,32 +368,36 @@ function App() {
               {learning && (
                 <>
                   <p className="guide-label">What to expect</p>
-                  <StepHeading title={learning === 'review' ? 'What a clinician review involves' : pathways[learning].name}
+                  <StepHeading title={learning === 'review' ? 'What a clinician review involves' : getCareCopy(learning, signals).name}
                     heading={heading} />
-                  <p className="intro">{learningCopy(learning)}</p>
+                  <p className="intro">{learningCopy(learning, signals)}</p>
                   <div className="flow-actions">
-                    {destination === 'review' && learning !== 'review'
-                      ? <button className="button primary" onClick={() => choose('return_review')}>Return to clinician review</button>
+                    {learning !== destination
+                      ? <button className="button primary" onClick={() => choose('return_priority')}>Return to your next step</button>
                       : <button className="button primary" onClick={() => choose('proceed')}>
-                          {learning === 'review' ? review.cta : pathways[learning].cta}
+                          {getCareCopy(learning, signals).cta}
                         </button>}
                   </div>
                 </>
               )}
 
               {step === 'handoff' && destination && (
-                <CareHandoff destination={destination} answer={answer} heading={heading} dispatch={dispatch} />
+                <CareHandoff destination={destination} answer={answer} signals={signals} heading={heading} dispatch={dispatch}
+                  intake={getIntakeSummary(state, ['concerns', 'duration', 'impact', 'helpfulness', 'medication'])} />
               )}
 
               {step === 'complete' && (
                 <>
-                  <p className="guide-label">Simulation complete</p>
+                  <p className="guide-label">{getActionKind(state) === 'education' ? 'Resource preview complete' : 'Access simulation complete'}</p>
                   <StepHeading title="You’ve finished the preview" heading={heading} />
                   {destination === 'therapy' && finalChoice && (
                     <p className="intro">Simulated appointment: {finalChoice.label}</p>
                   )}
                   {destination === 'medication_management' && finalChoice && (
                     <p className="intro">Simulated inquiry: {finalChoice.label}. This preview did not send a request.</p>
+                  )}
+                  {destination === 'existing_therapy' && (
+                    <p className="intro">The current-therapist follow-up was simulated within this preview.</p>
                   )}
                   {destination === 'review' && (
                     <p className="intro">The clinician review request was simulated within this preview.</p>

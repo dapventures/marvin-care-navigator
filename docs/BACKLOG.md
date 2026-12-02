@@ -1,13 +1,13 @@
 # Backlog
-M0–M3.1 implemented. All other stories remain pending unless noted below.
+M0–M3.1 and the pre-M4 triage correction implemented. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
 | Done through M3.1 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
-| Done | ONB-02–ONB-09 | Separate intent, optional care context, informed preference, readiness and optional barrier signals. Both entries use the screening gate. Back, edit and skip verified. |
-| Done | TRI-01–TRI-09 | Neutral comparison, three care pathways, clinically governed fictional review, urgent override, simulated referral and therapy handoffs, and optional relevance feedback. |
+| Done | ONB-02–ONB-09 | Conditional intake captures intent, multi-select concerns, duration, daily impact, support helpfulness, provider, and medication questions. Both entries use the fictional assessment step. Back, edit and skip verified. |
+| Done | TRI-01–TRI-09 | Six fixtures, neutral comparison, three care pathways, unknown status, urgent and reviewed-result precedence, current vs new therapist access, referral inquiries and optional relevance feedback. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
 | Done through M3.1 | QA-01–QA-05 | M3 state and browser evidence includes pathway conflicts, back edits, urgent override, keyboard and layout. Repeat relevant checks when events are added. |
 | In progress | DOC-01, DOC-02, DOC-04 | Shell and flow architecture, actual prompts and private Sites release workflow documented. Broader demo packaging is M5. |
@@ -38,7 +38,7 @@ M0–M3.1 implemented. All other stories remain pending unless noted below.
 | TRI-08 | Must | Mock handoff clearly marked |
 | TRI-09 | Should | Optional recommendation relevance feedback |
 | ENG-01 | Should | One first-action preview |
-| ENG-02 | Could | Pulse preview, not full flow |
+| ENG-02 | Could | Future nurture based on reported helpfulness, changing needs, readiness and barriers |
 | ENG-03 | Could | Preference controls |
 | ANA-01 | Must | Define event names and payload |
 | ANA-02 | Should | Local event log, no transmission |

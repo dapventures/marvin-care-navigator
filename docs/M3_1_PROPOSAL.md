@@ -1,6 +1,6 @@
 # M3.1 Care discovery specification
 
-**Status:** Implemented. This revision incorporates the M3.1 review decisions. Event instrumentation remains M4.
+**Status:** Historical M3.1 reference. The [pre-M4 triage correction](FLOW_SPEC.md#pre-m4-triage-correction) defines the current flow. Event instrumentation remains M4.
 
 The prototype tests whether a member can understand distinct care pathways and take a next step. The product goal remains clinically appropriate completed visits alongside self-guided value, safety, autonomy and capacity. This demo uses predefined fictional results and local state.
 

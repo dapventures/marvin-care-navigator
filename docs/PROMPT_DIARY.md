@@ -120,3 +120,37 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Decisions:** The screening interaction loads a fixed result. Clinical review directs members to a simulated request about possible psychiatric assessment. The medication-management handoff states the public program’s therapist referral and continued therapy requirements. M4 remains pending.
 
 **Verification:** The revised state tests and production build passed. Browser tests covered each care pathway, the CBT-to-review conflict, readiness, referral, Back, safety and viewport widths. See [M3.1 evidence](TEST_PLAN.md#m31-evidence).
+
+### PD-013 — Final triage correction before M4 (2026-12-02, full prompt)
+
+> The designs are good but the onboarding is still too generic and mostly routes members based on their stated preference rather than demonstrating meaningful triage. I want to do one final product logic correction before M4.
+>
+> Keep the existing design and components. Replace the current questions with the following structured flow, using conditional branching to keep it short:
+>
+> 1. Initial intent: independent tools, therapy, medication questions, unsure where to start, or exploring benefits.
+> 2. Concerns: work stress, anxiety, low mood, sleep, difficult experiences, personal challenges, existing mental health concern, other or prefer not to answer. Allow multiple selections.
+> 3. Where relevant collect duration, reported impact on daily life and current support.
+> 4. If currently receiving support, ask whether its meeting their needs, helping but insufficient, not helpful, needs have changed or unsure. If seeing a therapist, distinguish Marvin vs another provider.
+> 5. Where relevant ask about interest in discussing medication, current medication questions or access to a prescriber.
+> 6. Show a realistic simulated clinical assessment interaction. Remove the member-facing load fictional screening result button. Use prefilled fictional assessment data and a simulated clinician-reviewed result. Do not calculate clinical suitability or medication need from our unvalidated questions.
+> 7. Explain all 3 pathways clearly, including what each involves and how access works.
+> 8. Personalize readiness questions and barriers based on the pathway the member is considering.
+> 9. Facilitate the relevant simulated handoff, including existing therapist vs new therapist access and the appropriate medication referral process.
+>
+> Decision precedence should be safety, clinician-reviewed assessment result, existing provider relationship, informed preference, readiness and operational access. Unknown clinical status must remain unknown.
+>
+> For the primary demo scenario, use a member who initially wants CBT, reports ongoing concerns and insufficient existing support, is unsure about medication and has a fictional clinician-reviewed result indicating further psychiatric review. Explain why additional assessment is being offered without claiming that medication is necessary.
+>
+> The other scenarios should demonstrate independent support, therapy, explicit medication interest, uncertain members and urgent support.
+>
+> Each question needs to have a defined downstream purpose. Don't just use answers to change acknowledgment text. Distinguish educational actions, access actions and actual revenue events.
+>
+> Keep the nurture mechanism documented as the proposed future experience rather than building another full flow. It should use reported helpfulness, changing needs, readiness and barriers, not inactivity as evidence of clinical deterioration.
+>
+> Update FLOW_SPEC.md with the exact question copy, response IDs, display conditions, routing rules and scenario expectations before implementing. Keep all clinical and service integrations fictional and label them accurately.
+>
+> Then implement, test, document the actual prompt and changes, commit to Github and release the existing Site. Do not add features outside this scope or move onto M4 yet.
+
+**Output:** Updated the flow spec before implementation and added structured intake, six editable fictional cases, separate clinician-reviewed records, pathway-specific readiness and barriers, and provider-specific simulations. The spec distinguishes educational and access actions from completed billable care and records nurture as future work.
+
+**Verification:** The production build and all 13 state tests passed. Browser walkthroughs covered all six fixtures, a separate outside-therapist variation, navigation and responsive layout. See the [triage test evidence](TEST_PLAN.md#pre-m4-triage-evidence).

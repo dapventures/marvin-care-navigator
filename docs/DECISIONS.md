@@ -23,3 +23,6 @@
 | D20 | Separate problem context, a visible fictional result, preference and readiness | A fixed screening result can call for clinician review. Member answers shape the experience without clinical scoring. |
 | D21 | Use the latest explicit preference and keep a neutral comparison | Unresolved preferences get equal options. Readiness changes CTA emphasis and learning can lead to action in the same run. |
 | D22 | Demonstrate medication management through referral access | Marvin documents therapist referral and ongoing therapy for its program. The demo simulates a referral inquiry and clinician review without psychiatric scheduling. |
+| D23 | Use structured intake and a separate read-only clinician record | Concerns, duration and impact support intake and handoff preparation. They carry no clinical weight. A missing clinician result stays unknown. |
+| D24 | Prioritize current support relationships after the safety and clinical checks | Reported unmet needs can lead to a current-therapist follow-up. New therapy and referral access use different simulations. |
+| D25 | Separate education, access and verified billable care | The prototype can demonstrate the first two. Production revenue requires an eligible completed billable service. |

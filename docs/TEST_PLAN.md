@@ -1,5 +1,5 @@
 # Test plan
-Status: M3.1 passed the revised onboarding, handoff and safety checks. Local-event verification in T08 and T11 is pending M4.
+Status: The pre-M4 triage correction passed the revised onboarding, handoff and safety checks. Local-event verification in T08 and T11 is pending M4.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
@@ -68,3 +68,16 @@ Recorded 2026-12-02 in the M3.1 implementation commit.
 | Back, edit and reset | Browser Back restored a sample appointment slot and the external controls restored the standard journey. State tests confirmed upstream edits clear later barrier, handoff and feedback state, while unchanged answers restore the saved path. |
 | Responsive and keyboard | Checked comparison at 320, 375, 430 and 1280 CSS pixels. No horizontal overflow and cards measured at least 71 CSS pixels tall. Checked keyboard entry and visible heading focus after loading the screening result. |
 | Build | `npm test` passed all 11 revised state tests. `npm run build` passed. |
+
+## Pre-M4 triage evidence
+
+Recorded 2026-12-02 in the triage correction commit.
+
+| Coverage | Method and result |
+|---|---|
+| Intake and reviewed result | Browser completed the default CBT case through a simulated Marvin therapist review request. Confirmed editable prefilled multiple concerns, duration, impact, insufficient support and medication uncertainty. The intake and fixed clinical record appeared in separate sections, with no load control. State tests confirmed edits to answers preserve the separate reviewed result. |
+| Three pathways and uncertainty | Browser completed a CBT resource preview, a simulated new therapy appointment and a health-plan referral inquiry. The unsure and medication cases displayed unknown clinical status. The unsure case showed equal comparison cards and progressed to a therapy preview after the member chose it. |
+| Provider access and readiness | Browser exercised the outside-therapist path with changed needs, including the topic about working with another therapist. The browsing scenario opened therapy information, then a scheduling preview in the same session. State tests covered existing Marvin therapy, unspecified providers, current prescriber questions and a therapist referral. |
+| Safety, edits and reset | Browser applied the urgent fixture following an access preview and showed 911/988 with zero member-action buttons. Back retained the simulated slot. State tests checked both entries, invalid/optional skips, the exclusive decline response, provider and result precedence, and clearing stale actions and feedback. |
+| Responsive and keyboard | Browser verified visible checkbox focus and the eight-row assessment summary at 320, 375, 430 and 1280 CSS pixels without horizontal overflow. |
+| Build and state checks | `npm test` passed all 13 state tests. `npm run build` passed. |

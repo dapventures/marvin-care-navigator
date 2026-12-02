@@ -2,7 +2,7 @@
 
 Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-**Status:** M3.1 implemented. Both entries use a fictional screening interaction. The demo includes assisted comparison and simulated CBT, therapy, referral and review handoffs.
+**Status:** The pre-M4 triage correction is implemented. The demo covers structured intake, a fixed fictional assessment record, and separate CBT, 1:1 therapy, and medication access pathways.
 
 ## Product direction
 Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
@@ -38,7 +38,7 @@ Use the URL printed by Vite. `dev` serves the editable app, `test` runs the onbo
 
 ## Technical approach
 
-React and TypeScript render the shell. Vite builds static assets. Question and fixture config live in `src/guide.ts`; `src/onboarding.ts` holds the pure transitions. `src/care.ts` defines the three pathways and simulated handoffs. Readiness affects CTA emphasis, and a predefined clinical result can route to clinician review. Optional feedback and member answers stay in memory. Local event logging is scoped to M4.
+React and TypeScript render a Vite static app. Question and fixture config live in `src/guide.ts`; `src/onboarding.ts` holds the pure transitions. `src/care.ts` defines pathway explanations, readiness and access actions. The default fixture shows a member interested in CBT whose clinician-reviewed result calls for possible psychiatric assessment. Other cases are available under **Demo controls**. Member answers, fixed assessment status and simulated actions remain in memory. M4 event instrumentation is pending.
 
 ## ChatGPT Sites
 

@@ -1,6 +1,65 @@
 # Flow specification
 
-The [M3.1 care discovery specification](M3_1_PROPOSAL.md) defines the current member flow. Earlier sections below record the original scope and milestone behavior for reference.
+The correction below defines the current scope before M4. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+
+## Pre-M4 triage correction
+
+### Exact questions and display conditions
+
+**Continue** commits the selected answer. **Skip this question** is available for duration, impact and barriers. Scripted defaults are editable and belong to the selected fictional case. Direct comparison starts at the assessment. A standard or unknown result leads to three equal options. A flagged result opens review readiness, with the comparison available from the outcome. **Back** restores committed choices. Changing a choice clears dependent answers and actions.
+
+| Node | Question and response IDs | Display condition and downstream purpose |
+|---|---|---|
+| `intent` | **What would you like help with today?** Independent tools (`independent`), 1:1 therapy (`therapy`), Medication questions (`medication`), I’m unsure where to start (`unsure`), Exploring my benefits (`benefits`). | First on guided entry. Medication questions open the medication context branch. Benefits with no named concern goes straight to assessment and shows access help on comparison. Intent never decides clinical suitability. |
+| `concerns` | **What’s been on your mind?** Work stress (`work_stress`), Anxiety (`anxiety`), Low mood (`low_mood`), Sleep (`sleep`), Difficult experiences (`difficult_experiences`), Personal challenges (`personal_challenges`), An existing mental health concern (`existing_concern`), Other (`other`), Prefer not to answer (`prefer_not`). Select all that apply. Prefer not to answer is exclusive. | All guided journeys. Named concerns open duration and impact and appear in the member-reported intake summary. Other and prefer not alone bypass those questions. |
+| `duration` | **How long have these concerns been on your mind?** Less than a month (`under_month`), One to five months (`one_to_five_months`), Six months or longer (`six_months_plus`), I’m unsure (`unsure`). | Named concerns only. The selected timeline appears in intake and helps the member prepare for a handoff conversation. |
+| `impact` | **How much have these concerns affected your daily life?** A little or not at all (`little`), Somewhat (`somewhat`), Often or substantially (`substantial`), I’m unsure (`unsure`). | Named concerns only. Appears in intake. Substantial reported impact makes the scheduling barrier more specific. It carries no clinical weight. |
+| `support` | **Are you receiving mental health support now?** Seeing a therapist (`therapy`), Taking mental health medication (`medication`), Both therapy and medication (`both`), Another kind of support (`other_support`), No current support (`none`), I’m unsure (`unsure`), Prefer not to answer (`prefer_not`). | Guided paths except benefits with no named concern. Active support opens helpfulness. Therapy opens provider identity. Reported medication opens medication context. |
+| `helpfulness` | **How is your current support working for you?** It’s meeting my needs (`meeting`), It helps, but I still need more support (`insufficient`), It hasn’t been helpful (`not_helpful`), My needs have changed (`changed`), I’m unsure (`unsure`). | Active support only. Insufficient, unhelpful or changed support opens medication context and prioritizes an existing therapist follow-up when there is an established therapist and no higher-priority review. |
+| `provider` | **Who provides your therapy?** My Marvin therapist (`marvin`), A therapist outside Marvin (`outside`), I’m unsure (`unsure`). | Therapy or both. Sets current-therapist versus new-access handoff and which medication inquiry options are available. Unsure does not imply Marvin. |
+| `medication` | **Is there anything you’d like help with around medication?** Discuss whether medication might be an option (`discuss`), Ask about medication I’m already taking (`current`), Find out how to reach a prescriber (`access`), I’m unsure (`unsure`), Nothing right now (`none`). | Medication intent, reported current medication, or unmet/changed current support. Shapes access choices and the conversation preview, never clinical suitability. |
+| `assessment` | **Review your intake summary**. **What you shared** shows structured member answers. **Fictional assessment record** shows a prepared record and **Clinician-reviewed result**. **Continue to care options** (`continue`). | Required before ordinary care. The record is prefilled, read-only and independent of edits to member answers. There is no load button. The unknown result states “Clinical status is unknown in this sample. A clinician-reviewed result is unavailable.” |
+| `preference` | **Which pathway would you like to explore?** Self-guided CBT (`cbt`), 1:1 therapy (`therapy`), Medication management (`medication_management`), I’d like to compare first (`compare`). | Guided after assessment. Show all three explanations and access conditions on the choices. Comparison is unranked and a later explicit choice supersedes earlier uncertainty. |
+| `readiness` | **How ready are you to try a self-guided resource?** / **How ready are you to explore a first therapy visit?** / **How ready are you to talk with your current therapist?** / **How ready are you to ask about medication access?** / **How ready are you to ask for clinician review?** Responses I’m ready to take a next step (`ready`), I’d like more information first (`need_info`), I’m just exploring for now (`browsing`). | Ask once per selected next step. Ready emphasizes action. The other states emphasize learning and offer barriers. Access remains available in the same session. |
+| `barrier` | **What would make it easier to take that step?** Scheduling (`time`) uses **Finding time for a self-guided resource** for CBT, **Finding a time that works** for care, or **Finding a time around my daily responsibilities** for care after substantial impact. **Understanding access or cost** (`access_cost`) for all paths. **Seeing what the resource looks like** (CBT), **Knowing what happens in a first visit** (new therapy), **Knowing how to bring this up with my therapist** (existing therapy), **Understanding the referral process** (medication), or **Knowing what clinician review involves** (review), all `first_step`. **Knowing how my information is used** (`privacy`) for care pathways. **Nothing right now** (`none`) or **Skip this question**. | Need-info or browsing only. Changes the practical help shown next to the CTA. |
+
+### Routing and service access
+
+1. **Safety** runs first. An urgent fixture displays the U.S. 911/988 stop immediately for any entry. It blocks member transitions until the presenter changes the fixture in **Demo controls**.
+2. **Clinician-reviewed result** is one of `psychiatric_review`, `reviewed_no_followup`, or `unknown`. Only the predefined reviewed result can request additional psychiatric review. Review remains primary even with an explicit CBT preference. Alternatives from review are educational. A reviewed record with no added follow-up carries no eligibility decision. Unknown stays unknown.
+3. **Existing relationship** shapes nonurgent handoffs. Unmet or changed support with a therapist offers a current-therapist follow-up first. An explicit therapy preference also uses the existing therapist when reported. A Marvin relationship can preview a member-portal message. Outside or unspecified therapy routes to a conversation with the current therapist. Changed needs or unhelpful therapy offers a topic for asking about a different therapist. New therapy previews scheduling separately.
+4. **Informed preference** guides exploration when no higher-priority action applies. Unresolved interest shows three equal cards. The latest explicit selection takes effect. Initial intent and member concerns never establish clinical suitability.
+5. **Readiness and operational access** shape emphasis and actions. Keep both information and access available in the same session. A reported medication question points to the current prescriber where applicable. Marvin program access is therapist-referred with ongoing Marvin therapy. An active Marvin therapist can receive a simulated referral inquiry. Other members can preview asking their health plan, current provider or Marvin support about access. Direct psychiatric booking and real requests are outside the demo. [Marvin medication program](https://www.marvin.support/article/39-does-marvin-prescribe-medication) · [Marvin therapy access](https://www.marvin.support/article/36-what-happens-after-i-sign-up)
+
+**Pathway explanations.** Self-guided CBT previews opening a resource based on cognitive behavioral therapy. 1:1 therapy explains individual conversations with a therapist and current or new therapist access. Medication management explains assessment and follow-up with a qualified prescriber and Marvin’s referral process. Clinician review is an access step that may lead to psychiatric assessment. The primary scenario’s copy explains that additional assessment could clarify next steps while preserving the member’s CBT interest and uncertainty about medication.
+
+### Simulated action IDs
+
+| Destination | Actions and conditions |
+|---|---|
+| CBT resource | **Simulate opening the resource** (`open_resource`). |
+| New therapy | **Wednesday at 4:30 p.m.** (`midweek`) or **Saturday at 10:00 a.m.** (`saturday`), then **Simulate booking**. |
+| Current therapy | `contact_marvin_therapist` for reported Marvin therapy, otherwise `contact_current_therapist`. Show **Ask about working with a different therapist** (`ask_about_therapy_change`) after changed needs or unhelpful support. Show **Ask about medication referral options** (`ask_therapist_about_access`) with an expressed medication question or preference. |
+| Medication management | **Ask my current prescriber about my medication** (`ask_current_prescriber`) when currently taking medication and asking about it. **Ask my Marvin therapist about a referral** (`ask_marvin_therapist`) for reported Marvin therapy. **Ask my current therapist about referral options** (`ask_current_provider`) for other or unspecified existing therapy. **Ask my health plan about referral options** (`ask_health_plan`) and **Ask Marvin support how to access the program** (`ask_marvin_access`) are general access inquiries. |
+| Clinician review | **Simulate asking my Marvin therapist for review** (`request_marvin_review`) for reported Marvin therapy. Otherwise **Simulate a review request** (`request_review`). |
+| Optional relevance | **Does this next step feel relevant?** Yes (`yes`), Somewhat (`somewhat`), Not quite (`not_quite`). Available after a specific next step is shown. |
+
+### Scenario expectations
+
+| Fixture | Prefilled case and expected result |
+|---|---|
+| `review` (default) | Starts with independent tools, ongoing work stress and anxiety, substantial impact, and therapy from Marvin that helps but is insufficient. Unsure about medication and selects CBT after intake. The fixed reviewed record asks for further psychiatric review. The mock request goes through the existing Marvin therapist. |
+| `independent` | Chooses independent tools, sleep concern and no current support. The sample reviewed result flags no additional review. Selecting CBT offers a simulated resource entry. |
+| `therapy` | Chooses 1:1 therapy, reports personal challenges and no current therapist. The sample reviewed result flags no additional review. Selecting therapy offers a mock first-visit slot. An edited established therapist answer uses current-provider access. |
+| `medication` | Explicit medication questions and reported access interest. Clinical status is unknown. Exploring medication management offers a referral or access inquiry. |
+| `unsure` | Initial intent and informed choice are unresolved. Clinical status is unknown. Comparison stays neutral until an explicit selection. |
+| `urgent` | Opens the urgent stop before ordinary entry. |
+
+### Actions, measurement and future nurture
+
+Educational actions include comparison, pathway details, and opening the sample CBT resource. Access actions include mock therapist contact, therapy booking, referral inquiry, and clinician review. Simulation completion records the action and kind locally. Revenue requires a verified eligible completed billable service in production. M4 can instrument these distinctions after review.
+
+Future nurture can respond to explicitly reported helpfulness, changing needs, readiness and barriers. Inactivity may justify a non-clinical engagement check with appropriate consent. It provides no evidence of clinical deterioration. The present demo ends at the simulated action.
 
 ## Entry
 Clearly label independent fictional demo; choose a fictional persona or explore a sample journey. No real health input. Simulate post-enrollment entry. Offer guided start or direct exploration.

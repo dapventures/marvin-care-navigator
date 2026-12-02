@@ -364,3 +364,19 @@ h1 {
 .access-help { margin-top: 1rem; border-radius: .75rem; background: var(--cream); }
 .access-help p { margin: 0; padding: 0 .75rem .75rem; line-height: 1.5; }
 .resource-card { margin-top: 1rem; }
+
+.intake-panel {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--cream);
+}
+.intake-panel h2, .intake-panel h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.intake-panel p { margin: 0 0 .75rem; line-height: 1.5; }
+.intake-panel p:last-child { margin-bottom: 0; }
+.intake-details { margin: 0; }
+.intake-details div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: .5rem; padding: .35rem 0; }
+.intake-details dt { color: var(--muted); font-weight: 650; }
+.intake-details dd { margin: 0; }
+.access-help .intake-details { padding: .25rem .75rem .75rem; }
