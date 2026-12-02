@@ -2,7 +2,7 @@
 ## Problem
 Members may not understand available care pathways; early engagement signals alone cannot distinguish unmet needs, resolved needs or dissatisfaction.
 ## Objective
-Increase clinically appropriate completed visits per 1,000 eligible members, while preserving self-guided value, autonomy, safety and capacity. Measure care fit and successful self-guided outcomes alongside revenue-linked outcomes.
+Growth North Star: completed initial clinical visits per 1,000 eligible members (rolling 90 days). Count verified first therapy sessions and initial psychiatric evaluations as events; do not equate events with unique members or realized revenue. Clinical appropriateness, self-guided value, autonomy, safety and capacity are separate guardrails.
 ## Strategy
 1. Benefit discovery and qualified acquisition: employer/mobile distribution, pilot early, scale only with capacity and validated experience.
 2. Personalized care discovery: first core product investment; understand initial needs and preferences.
@@ -10,4 +10,4 @@ Increase clinically appropriate completed visits per 1,000 eligible members, whi
 ## Scope
 One post-enrollment guided flow using fictional scenarios and selectable answers. Demonstrate CBT, therapy, clinical review and urgent support; mock handoffs. No real assessment, unrestricted chat or diagnosis. Acquisition and ongoing engagement are strategy, not full prototype flows.
 ## Measurement
-Primary experiment: appropriate completed visits per signup. Leading: discovery completion, time to first meaningful action, option selection. Guardrails: care fit, abandonment, wait times, privacy and clinical review. RICE prioritizes opportunities, Kano hypotheses inform customer value, MoSCoW scopes features. Numerical case inputs and unvalidated projections are intentionally omitted from this public repository.
+Each priority has one revenue-linked primary KPI. P1: incremental first therapy sessions per 1,000 targeted eligible employees (treatment minus control rates). P2: percentage of newly enrolled members completing an initial clinical visit within 90 days, deduplicated by member. P3: percentage of assigned CBT entrants completing a clinical visit within 90 days, deduplicated by member. Leading indicators explain early performance; lagging indicators capture sustained care and business value. See [growth measurement and rollout](GROWTH_MEASUREMENT.md) for definitions, guardrails and experiments. RICE prioritizes opportunities, Kano hypotheses inform customer value, MoSCoW scopes features. Numerical case inputs and unvalidated projections are intentionally omitted from the repository.
