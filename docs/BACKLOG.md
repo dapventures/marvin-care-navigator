@@ -1,16 +1,16 @@
 # Backlog
-The corrected flow and M4 are implemented. All other stories remain pending unless noted below.
+The progressive profiling flow and M4 inspector are implemented. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
 | Done through M4 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
-| Done | ONB-02–ONB-09 | Conditional intake captures intent, multi-select concerns, duration, frequency, functional impact, support helpfulness, provider, and medication questions. Both entries use the fictional assessment step. Support is multi-select. Known intent can skip optional context, and CBT entry has one optional preference question. |
+| Done | ONB-02–ONB-09 | Short paths tailor discovery to intent and defer pathway-specific context until action. The reviewed scenarios retain conditional deeper intake. Both entries use the assessment. Readiness comes from pathway actions and CBT motivation remains optional. |
 | Done | TRI-01–TRI-09 | Seven fixtures, neutral comparison, access and commitment copy, unknown status, reviewed-result precedence, re-review, pathway-specific provider access and optional feedback. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
 | Done through M4 | QA-01–QA-05 | Flow and event tests cover re-review, provider fulfillment, checkbox exclusivity, action categories and run reset. |
-| Done | ANA-01, ANA-02 | Separate local analytics inspector with seven action categories, a zero actual revenue counter, and scoped demo events. |
+| Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and latest question count and simulated time to first action by scenario. |
 | In progress | DOC-01, DOC-02, DOC-04 | Shell and flow architecture, actual prompts and private Sites release workflow documented. Broader demo packaging is M5. |
 
 

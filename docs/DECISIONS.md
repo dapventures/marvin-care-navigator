@@ -29,3 +29,4 @@
 | D26 | Use provider relationships for fulfillment after informed choice | Current therapy can use continuity, medication can use referral support, and self-guided CBT remains independently selectable. The safety and review routes retain precedence. |
 | D27 | Flag substantive context changes for re-review | The sample clinician record stays as recorded. Missing or uncertain responses do not establish a clinical change. |
 | D28 | Keep an in-memory inspector under demo settings | Education, activation, continuity, access, referral, review and simulated scheduling have distinct categories. Verified billable care is a production metric. |
+| D29 | Use progressive profiling and CTA-based readiness | The short paths collect only context that can change access. The two reviewed fixtures retain deeper intake. The inspector tracks questions before the first explicit demo action and elapsed demo time. |
