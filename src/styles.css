@@ -406,3 +406,9 @@ h1 {
 .analytics-events span, .analytics-events code { display: block; overflow-wrap: anywhere; }
 .analytics-events span { color: var(--muted); }
 .analytics-events code { margin-top: .2rem; }
+
+.inline-profile { padding: 0 .75rem .75rem; }
+.analytics-runs { margin: 0 0 .75rem; }
+.analytics-runs div { padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.analytics-runs dt { font-weight: 650; }
+.analytics-runs dd { margin: .15rem 0 0; color: var(--muted); }

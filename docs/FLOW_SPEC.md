@@ -1,6 +1,27 @@
 # Flow specification
 
-The final corrections and M4 section defines the current prototype. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+The progressive profiling section defines the current prototype. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+
+## Progressive profiling
+
+This section defines the current flow. Earlier sections record prior milestones.
+
+| Journey | Questions before the required assessment | First useful screen after assessment |
+|---|---|---|
+| Independent tools | Intent only. | **Explore self-guided CBT** with a resource preview, learning and comparison. |
+| Therapy | Intent and **Are you already working with a therapist?** Choices **Yes, a Marvin therapist** (`marvin`), **Yes, a therapist outside Marvin** (`outside`), **I have a therapist and I’m not sure** (`current_unsure`), **No current therapist** (`none`), **I’d rather not say** (`prefer_not`). | New therapy preview or current-therapist follow-up. An undisclosed relationship does not establish an existing provider. |
+| Medication questions | Intent and **Is there anything you’d like help with around medication?** Ask the therapist question only for discussing medication or finding a prescriber. Questions about current medication can use a current-prescriber inquiry. | Medication access preview using the applicable inquiry and referral options. |
+| Exploring benefits or unsure | Intent only. Direct comparison starts at assessment. | Unranked comparison. Benefits intent also shows access and cost help. Choosing a card opens pathway detail. |
+| Main or existing-therapist review case | Intent plus the conditional detailed intake below. A known intent can skip optional timeline context. | Informed choice and clinician review. The deeper disclosure and review sequence illustrates a case with a predefined reviewed record. |
+| Urgent | Zero questions. | Urgent support. |
+
+Duration, frequency and impact belong to the two clinician-review fixtures and appear only when the member reports a named concern. They provide a timeline for the clinician-reviewed example and its re-review check. General support and helpfulness questions also belong to that detailed branch. Helpfulness requires reported active support. Provider and medication context appear only when relevant to reported care or the support request. Benefits intent skips discovery even in the reviewed case. The review outcome remains available and offers comparison. The short paths collect context that can affect the immediate handoff. If a comparison visitor chooses therapy or medication access, ask the applicable context only after they choose the primary action. Further profiling is deferred to future engagement.
+
+**Required safeguards.** Both entry paths stop at the fictional assessment, including CBT and benefits. The urgent override comes first. Clinician-reviewed status and re-review retain priority over preferences. Unknown remains unknown. Selecting a clear initial intent opens an overview after assessment and carries no clinical weight. Members can compare options and make a different informed choice.
+
+**Readiness and barriers.** Outcome screens replace standalone readiness questions with a meaningful primary action, **Learn what to expect**, and **Maybe later**. Proceed, learn and defer are distinct signals. **What would make the next step easier?** is optional within learning or after deferral and keeps the pathway-specific choices. **What makes self-guided support appealing right now?** is an optional disclosure on the CBT outcome. Neither optional answer blocks action. The nurture flow remains future work.
+
+**Inspector measurements.** Show the latest observed run per scenario in the local inspector. Count distinct standalone questions shown before the first action, excluding the required assessment acknowledgment and optional inline questions. Time runs from the entry CTA to the first explicit comparison choice, request to learn or compare, or opening a simulated handoff. It reflects elapsed time in this demo, including time spent reading. A defer signal and an optional profile answer carry no first-action credit. Prior scenario summaries stay in this tab for comparison while raw events remain scoped to the current run. Reload clears both.
 
 ## Final flow corrections and M4
 

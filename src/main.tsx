@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { initialDemo, reduceDemo } from './analytics'
 import { AnalyticsInspector } from './AnalyticsInspector'
 import {
-  barrierHelp, feedbackChoices, getCareCopy, getHandoffChoices, isReview, learningCopy, pathwayChoices,
+  barrierHelp, feedbackChoices, getBarriers, getCareCopy, getHandoffChoices, isReview, learningCopy, pathwayChoices,
   type Destination, type Feedback,
 } from './care'
-import { entryChoices, fixtures, hasUnmetSupport, type Choice, type Answer, type FixtureId, type Question } from './guide'
+import { cbtReason, entryChoices, fixtures, hasUnmetSupport, type Choice, type Answer, type FixtureId, type Question } from './guide'
 import {
   canSkipOptionalContext, currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
   getLearningPathway, getQuestion, getSignals,
@@ -159,6 +159,28 @@ function AccessHelp({ barrier, destination, signals }: {
   )
 }
 
+function OptionalProfile({ question, field, value, dispatch }: {
+  question: Question
+  field: 'barrier' | 'cbtReason'
+  value?: string
+  dispatch: Dispatch<FlowAction>
+}) {
+  return (
+    <details className="access-help">
+      <summary>{question.title} (Optional)</summary>
+      <fieldset className="choices inline-profile" aria-label={question.title}>
+        {question.choices.map(({ id, label }) => (
+          <label className="choice-card" key={id}>
+            <input type="radio" name={field} checked={value === id}
+              onChange={() => dispatch({ type: 'profile', field, choice: id })} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </fieldset>
+    </details>
+  )
+}
+
 function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   destination: Destination
   signals: Signals
@@ -168,13 +190,11 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
 }) {
   const clinical = isReview(destination)
   const pathway = getCareCopy(destination, signals)
-  const ready = signals.readiness === 'ready'
   const choose = (choice: string) => dispatch({ type: 'answer', choice })
-  const label = ready ? pathway.cta : clinical ? 'See what a clinician review involves' : 'See how it works'
 
   return (
     <>
-      <p className="guide-label">{clinical ? 'Clinical next step' : destination === 'existing_therapy' ? 'Current support' : 'Your selected pathway'}</p>
+      <p className="guide-label">{clinical ? 'Clinical next step' : destination === 'existing_therapy' ? 'Current support' : signals.preference ? 'Your selected pathway' : 'Care pathway'}</p>
       <StepHeading title={pathway.title} heading={heading} />
       {clinical && (signals.preference === 'cbt' || signals.intent === 'independent') && (
         <p className="intro">You’re interested in self-guided CBT.</p>
@@ -193,9 +213,21 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
         <p className="intro">The updated intake also needs review. The existing sample result stays as recorded.</p>
       )}
       <div className="flow-actions outcome-actions">
-        <button className="button primary" onClick={() => choose(ready ? 'proceed' : 'learn')}>{label}</button>
-        {!ready && <button className="button secondary" onClick={() => choose('proceed')}>{pathway.cta}</button>}
+        <button className="button primary" onClick={() => choose('proceed')}>{pathway.cta}</button>
+        <button className="button secondary" onClick={() => choose('learn')}>Learn what to expect</button>
       </div>
+      <button className="button quiet" onClick={() => dispatch({ type: 'defer' })}
+        disabled={signals.readiness === 'browsing'}>Maybe later</button>
+      {signals.readiness === 'browsing' && (
+        <>
+          <p role="status">You can keep exploring the options whenever you’re ready.</p>
+          <OptionalProfile field="barrier" question={getBarriers(destination, signals.impact)}
+            value={signals.barrier} dispatch={dispatch} />
+        </>
+      )}
+      {destination === 'cbt' && (
+        <OptionalProfile field="cbtReason" question={cbtReason} value={signals.cbtReason} dispatch={dispatch} />
+      )}
       <AccessHelp barrier={signals.barrier} destination={destination} signals={signals} />
       <button className="button quiet compare-button" onClick={() => choose('compare')}>Compare support options</button>
       <fieldset className="outcome-section relevance">
@@ -409,6 +441,9 @@ function App() {
                           {getCareCopy(learning, signals).cta}
                         </button>}
                   </div>
+                  <OptionalProfile field="barrier" question={getBarriers(learning, signals.impact)}
+                    value={signals.barrier} dispatch={dispatch} />
+                  <AccessHelp barrier={signals.barrier} destination={learning} signals={signals} />
                 </>
               )}
 

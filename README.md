@@ -2,7 +2,7 @@
 
 Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-**Status:** The intake flow is frozen for the case study and M4 is implemented. The private prototype includes the corrected fictional cases and a local analytics inspector.
+**Status:** The prototype uses progressive profiling and includes the M4 local analytics inspector. The private prototype includes the corrected fictional cases and a local analytics inspector.
 
 ## Product direction
 Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
@@ -38,9 +38,9 @@ Use the URL printed by Vite. `dev` serves the editable app, `test` runs flow and
 
 ## Technical approach
 
-React and TypeScript render a Vite static app. Question and fixture config live in `src/guide.ts`, the pure transitions in `src/onboarding.ts`, and pathway explanations and handoffs in `src/care.ts`. The default case is a newly enrolled member who has tried CBT. A fixed fictional record calls for possible psychiatric assessment. Material changes are flagged for re-review. Existing provider relationships shape fulfillment for the selected pathway.
+React and TypeScript render a Vite static app. Question and fixture config live in `src/guide.ts`, the pure transitions in `src/onboarding.ts`, and pathway explanations and handoffs in `src/care.ts`. The default case is a newly enrolled member who has tried CBT. A fixed fictional record calls for possible psychiatric assessment. Material changes are flagged for re-review. Existing provider relationships shape fulfillment for the selected pathway. Short guided paths collect only intent and the context needed for immediate access. The reviewed cases retain a deeper intake.
 
-Open **Demo controls** below the member page to switch cases. Open **Analytics inspector** beside it to inspect the current run. `src/analytics.ts` records accepted transitions and simulated actions in memory. A restart, scenario change or reload clears the prior run. The inspector separates education, self-guided activation, therapy access, existing care continuity, clinical review, referral inquiries and simulated scheduling. Actual revenue stays at zero.
+Open **Demo controls** below the member page to switch cases. Open **Analytics inspector** beside it to inspect the current run. `src/analytics.ts` records accepted transitions and simulated actions in memory. A restart or scenario change clears raw events, and the latest question count and first-action timing stay available by scenario. Reload clears both. The inspector separates education, self-guided activation, therapy access, existing care continuity, clinical review, referral inquiries and simulated scheduling. Actual revenue stays at zero.
 
 ## ChatGPT Sites
 

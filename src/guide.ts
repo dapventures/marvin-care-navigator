@@ -60,6 +60,15 @@ export const questions = {
     prompt: 'Choose what feels closest to your experience.', optional: true,
     choices: [choice('little', 'My usual activities are unchanged'), choice('somewhat', 'Some activities take more effort'), choice('substantial', 'I’m having trouble keeping up with usual activities'), unsure],
   },
+  therapy_context: {
+    section: 'Your context', title: 'Are you already working with a therapist?',
+    prompt: 'This helps show how you can get to the next step.',
+    choices: [
+      choice('marvin', 'Yes, a Marvin therapist'), choice('outside', 'Yes, a therapist outside Marvin'),
+      choice('current_unsure', 'I have a therapist and I’m not sure'), choice('none', 'No current therapist'),
+      choice('prefer_not', 'I’d rather not say'),
+    ],
+  },
   support: {
     section: 'Your context', title: 'What support are you using now?',
     prompt: 'Select all that apply.', multiple: true, exclusive: ['none', 'unsure', 'prefer_not'],
@@ -110,49 +119,50 @@ export type AssessmentStatus = 'psychiatric_review' | 'reviewed_no_followup' | '
 type Fixture = {
   label: string
   urgent?: boolean
+  detailedIntake?: boolean
   assessment: AssessmentStatus
   note: string
-  answers: Partial<Record<IntakeStep | 'preference' | 'readiness' | 'cbt_reason', Answer>>
+  answers: Partial<Record<IntakeStep | 'preference', Answer>>
 }
 
 export const fixtures = {
   review: {
-    label: 'New member · CBT interest and psychiatric review', assessment: 'psychiatric_review',
+    label: 'New member · CBT interest and psychiatric review', detailedIntake: true, assessment: 'psychiatric_review',
     note: 'This newly enrolled member has tried self-guided CBT and has no Marvin therapist. The sample clinician reviewed ongoing work stress and anxiety and support the member found insufficient. The record calls for further review to consider whether a psychiatric assessment could clarify next steps.',
     answers: {
       intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
       frequency: 'most_days', impact: 'substantial', support: ['cbt'], helpfulness: 'insufficient',
-      medication: 'unsure', preference: 'cbt', cbt_reason: 'independence', readiness: 'ready',
+      medication: 'unsure', preference: 'cbt',
     },
   },
   review_existing: {
-    label: 'Existing Marvin therapist · psychiatric review', assessment: 'psychiatric_review',
+    label: 'Existing Marvin therapist · psychiatric review', detailedIntake: true, assessment: 'psychiatric_review',
     note: 'This fictional member has a Marvin therapist and reports ongoing concerns. The sample clinician calls for further review to consider a psychiatric assessment.',
     answers: {
       intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
       frequency: 'most_days', impact: 'substantial', support: ['therapy'], helpfulness: 'insufficient',
-      provider: 'marvin', medication: 'unsure', preference: 'cbt', cbt_reason: 'complementary', readiness: 'ready',
+      provider: 'marvin', medication: 'unsure', preference: 'cbt',
     },
   },
   independent: {
     label: 'Independent support', assessment: 'reviewed_no_followup',
     note: 'The fictional intake record describes sleep concerns and interest in independent tools.',
-    answers: { intent: 'independent', concerns: ['sleep'], duration: 'under_month', frequency: 'several_days', impact: 'little', support: ['none'], preference: 'cbt', readiness: 'ready' },
+    answers: { intent: 'independent', concerns: ['sleep'], duration: 'under_month', frequency: 'several_days', impact: 'little', support: ['none'], preference: 'cbt' },
   },
   therapy: {
     label: 'New 1:1 therapy', assessment: 'reviewed_no_followup',
     note: 'The fictional intake record describes personal challenges and interest in speaking with a therapist.',
-    answers: { intent: 'therapy', concerns: ['personal_challenges'], duration: 'one_to_five_months', frequency: 'several_days', impact: 'somewhat', support: ['none'], preference: 'therapy', readiness: 'ready' },
+    answers: { intent: 'therapy', therapy_context: 'none', concerns: ['personal_challenges'], duration: 'one_to_five_months', frequency: 'several_days', impact: 'somewhat', support: ['none'], preference: 'therapy' },
   },
   medication: {
     label: 'Medication access questions', assessment: 'unknown',
     note: 'The fictional member wants to know how to reach a prescriber.',
-    answers: { intent: 'medication', concerns: ['other'], support: ['none'], medication: 'access', preference: 'medication_management', readiness: 'ready' },
+    answers: { intent: 'medication', therapy_context: 'none', concerns: ['other'], support: ['none'], medication: 'access', preference: 'medication_management' },
   },
   unsure: {
     label: 'Unsure where to start', assessment: 'unknown',
     note: 'The fictional member is exploring options.',
-    answers: { intent: 'unsure', concerns: ['prefer_not'], support: ['unsure'], preference: 'compare', readiness: 'browsing' },
+    answers: { intent: 'unsure', concerns: ['prefer_not'], support: ['unsure'], preference: 'compare' },
   },
   urgent: {
     label: 'Urgent support', urgent: true, assessment: 'unknown',

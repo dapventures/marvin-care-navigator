@@ -19,7 +19,7 @@ export const pathways = {
     description: 'Meet one-on-one with a therapist to discuss your concerns and goals.',
     access: 'Follow up with your current therapist or explore a first visit.',
     commitment: 'Set aside time for appointments and discuss their frequency with your therapist.',
-    cta: 'Preview therapy scheduling', handoffTitle: 'Preview a first therapy appointment',
+    cta: 'Find a therapist', handoffTitle: 'Preview a first therapy appointment',
     handoffIntro: 'Choose a fictional time to see how scheduling a first visit could work.',
   },
   medication_management: {
@@ -48,7 +48,7 @@ export const preferenceQuestion: Question = {
 }
 
 type CareContext = {
-  support?: readonly string[]; provider?: string | null; medication?: string | null
+  support?: readonly string[]; currentTherapist?: boolean; provider?: string | null; medication?: string | null
   preference?: string | null; helpfulness?: string | null; impact?: string | null
 }
 
@@ -131,11 +131,11 @@ export function getHandoffChoices(destination: Destination, context: CareContext
     }
     case 'medication_management': {
       const choices: Choice[] = []
-      if (context.medication === 'current' && hasMedication(context.support)) {
+      if (context.medication === 'current' || hasMedication(context.support) && context.medication === undefined) {
         choices.push({ id: 'ask_current_prescriber', label: 'Ask my current prescriber about my medication' })
       }
       if (marvin) choices.push({ id: 'ask_marvin_therapist', label: 'Ask my Marvin therapist about a referral' })
-      else if (hasTherapist(context.support)) {
+      else if (context.currentTherapist || hasTherapist(context.support)) {
         choices.push({ id: 'ask_current_provider', label: 'Ask my current therapist about referral options' })
       }
       return [
@@ -144,26 +144,6 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         { id: 'ask_marvin_access', label: 'Ask Marvin support how to access the program' },
       ]
     }
-  }
-}
-
-const readinessTitles: Record<Destination, string> = {
-  cbt: 'How ready are you to try a self-guided resource?',
-  therapy: 'How ready are you to explore a first therapy visit?',
-  existing_therapy: 'How ready are you to talk with your current therapist?',
-  medication_management: 'How ready are you to ask about medication access?',
-  review: 'How ready are you to ask for clinician review?',
-  re_review: 'How ready are you to ask for an updated review?',
-}
-export function getReadiness(destination: Destination): Question {
-  return {
-    section: 'Your next step', title: readinessTitles[destination],
-    prompt: 'You can learn more and take a next step whenever you’re ready.',
-    choices: [
-      { id: 'ready', label: 'I’m ready to take a next step' },
-      { id: 'need_info', label: 'I’d like more information first' },
-      { id: 'browsing', label: 'I’m just exploring for now' },
-    ],
   }
 }
 
@@ -180,7 +160,7 @@ export function getBarriers(destination: Destination, impact?: string | null): Q
     : impact === 'substantial' ? 'Finding a time around my daily responsibilities'
       : 'Finding a time that works'
   return {
-    section: 'Your next step', title: 'What would make it easier to take that step?',
+    section: 'Your next step', title: 'What would make the next step easier?',
     prompt: 'Choose one thing you’d like help with.', optional: true,
     choices: [
       { id: 'time', label: time },
@@ -205,7 +185,7 @@ export function learningCopy(destination: Destination, context: CareContext) {
     case 'review': return 'A clinician could discuss the fictional result, hear your preferences, and consider whether to refer you for a psychiatric assessment.'
     case 'existing_therapy': return 'You can bring up what has helped, what feels insufficient, and what you’d like to explore with your therapist.'
     case 'medication_management':
-      return context.medication === 'current' && hasMedication(context.support)
+      return context.medication === 'current' || hasMedication(context.support) && context.medication === undefined
         ? 'You can bring questions about medication you take to your current prescriber. For Marvin program access, ask about its therapist referral.'
         : 'For Marvin’s program, ask your Marvin therapist about a referral. Your health plan can help you understand other access options.'
     case 'therapy': return 'At a first visit you can discuss what brings you here, your goals, and what you’d like to know about working together.'

@@ -179,3 +179,25 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **M4:** Added a separate in-memory inspector with seven action categories and a zero actual-revenue count. Future nurture remains documented.
 
 **Verification:** All 22 tests and the production build passed. Browser checks covered the new and existing review routes, re-review, support choices, the shortcut, inspector counts, reset and narrow widths. See [M4 evidence](TEST_PLAN.md#final-flow-and-m4-evidence).
+
+### PD-015 — Progressive profiling (2026-12-02, full prompt)
+
+> One additional thought before we freeze the flow. I think we're asking too many questions before members get any value and creating unnecessary dropoff opportunities.
+>
+> Lets use progressive profiling instead of a comprehensive intake. Start with initial intent and only the relevant discovery questions. Make duration, impact, existing support, medication questions and other context conditional based on their purpose and applicable clinical requirements.
+>
+> Members who already know what they want should have a shorter navigation path. Someone just exploring their benefits shouldn't need to complete a full intake to understand their options. Preserve required clinical screening and safety across all paths, including CBT-first members.
+>
+> Where possible replace standalone readiness questions with actionable CTAs on the pathway screen. For example Find a therapist, Learn what to expect or Maybe later can provide a readiness signal without requiring another question.
+>
+> Collect barriers only when relevant and make the CBT motivation question optional. We can continue learning about the member through ongoing engagement rather than trying to collect everything upfront.
+>
+> Keep the deeper clinical review scenario for our main demo, but make sure it isn't representative of the amount of questions every member needs to answer.
+>
+> Review each question and remove or defer it if the answer doesn't meaningfully influence navigation, clinical requirements or the next action. Measure question count and simulated time to first action by scenario in our analytics inspector.
+>
+> Preserve the current design and technical foundation. Update the flow spec and tests accordingly.
+
+**Output:** Shortened discovery by intent, retained the fictional assessment and urgent override, and moved readiness to pathway actions. Optional barriers appear after learning or deferral. CBT motivation remains optional. The inspector shows elapsed time and questions before the first explicit action for the latest run per scenario.
+
+**Verification:** All 19 tests and the production build passed. See [progressive profiling evidence](TEST_PLAN.md#progressive-profiling-evidence).

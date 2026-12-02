@@ -1,5 +1,5 @@
 # Test plan
-Status: Final flow and M4 checks passed. The local event tests cover T08 and T11 for this simulation.
+Status: Progressive profiling and M4 checks passed. The local event tests cover T08 and T11 for this simulation.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
@@ -94,3 +94,16 @@ Recorded 2026-12-02 in the M4 implementation commit.
 | M4 local events | State tests exercised all seven categories, fixed assessment events in demo scope, structured answer and context-skip changes, and reset and scenario isolation. In the browser, therapy access incremented on opening scheduling. Simulated scheduling incremented on slot confirmation, actual revenue stayed zero, and Start over cleared counts. |
 | Responsive | Checked the open inspector at 320, 375, 430 and 1280 CSS pixels without horizontal overflow. |
 | Build | `npm test` passed all 22 tests, including 17 flow and 5 analytics tests. `npm run build` passed. |
+
+## Progressive profiling evidence
+
+Recorded 2026-12-02.
+
+| Coverage | Method and result |
+|---|---|
+| Short paths | State tests verified that CBT, benefits and unsure paths ask intent only. Therapy asks one provider question. Medication asks about the request and collects provider context only for access or discussion. Both entries retain the assessment acknowledgment. |
+| Browser walkthrough | Verified CBT and benefits reached their first demo action after one question. New therapy reached it after two, and medication access after three. Choosing therapy from benefits showed pathway details before asking a provider question at the handoff. |
+| Review and safety | Browser confirmed nine questions in the default clinical review case and an urgent stop before any questions. State tests confirmed ten in the existing-therapist review case, distinct handoffs, re-review and the fixed clinician result. |
+| Readiness and profiling | Verified that Maybe later and an optional CBT answer left the inspector at No action yet. Learn and Proceed remained available. The optional barrier and motivation choices do not advance or block the flow. |
+| Measurement | State tests used known timestamps, verified one first-action event, excluded repeated and post-action questions, and preserved scenario summaries while clearing old event logs. Browser confirmed the inspector retained summaries when changing scenarios and fit at 320 and 1280 CSS pixels. Elapsed times are demo interaction times. |
+| Build | `npm test` passed all 19 tests. `npm run build` passed. |

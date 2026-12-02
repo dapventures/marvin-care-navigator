@@ -4,7 +4,7 @@ import { initialDemo, reduceDemo } from '../.test-build/analytics.js'
 import { currentVisit, getDefaultAnswer, getQuestion } from '../.test-build/onboarding.js'
 
 const at = '2026-12-02T06:00:00.000Z'
-const run = (state, action, nextSessionId) => reduceDemo(state, { action, at, nextSessionId })
+const run = (state, action, nextSessionId, timestamp = at) => reduceDemo(state, { action, at: timestamp, nextSessionId })
 const answer = (state, choice) => Array.isArray(choice)
   ? run(state, { type: 'multiple', choices: choice })
   : run(state, { type: 'answer', choice })
@@ -31,9 +31,10 @@ function categories(state) {
 
 test('education, activation, and scheduling are distinct from access and revenue', () => {
   const compare = walk(chooseFixture('unsure'), 'explore', 'continue')
-  const cbt = walk(compare, 'cbt', 'independence', 'ready', 'learn', 'proceed', 'open_resource')
+  const profiled = run(answer(compare, 'cbt'), { type: 'profile', field: 'cbtReason', choice: 'independence' })
+  const cbt = walk(profiled, 'learn', 'proceed', 'open_resource')
   assert.deepEqual(categories(cbt), ['education', 'education', 'education', 'self_guided_activation'])
-  assert.ok(cbt.events.some(({ step, option }) => step === 'cbt_reason' && option === 'independence'))
+  assert.ok(cbt.events.some(({ name, profileField, option }) => name === 'profile_answered' && profileField === 'cbtReason' && option === 'independence'))
 
   const therapy = walk(guidedUntil('therapy', 'options'), 'proceed', 'midweek')
   assert.deepEqual(categories(therapy), ['therapy_access', 'simulated_scheduling'])
@@ -47,8 +48,8 @@ test('review, continuity, and referral actions retain separate categories', () =
     const review = walk(guidedUntil(fixture, 'options'), 'proceed', action)
     assert.deepEqual(categories(review), ['clinical_review'])
   }
-  const continuity = walk(chooseFixture('unsure'), 'guided', 'therapy', ['other'], ['therapy'],
-    'meeting', 'marvin', 'continue', 'therapy', 'ready', 'proceed', 'contact_marvin_therapist')
+  const continuity = walk(chooseFixture('unsure'), 'guided', 'therapy', 'marvin',
+    'continue', 'proceed', 'contact_marvin_therapist')
   assert.deepEqual(categories(continuity), ['care_continuity'])
   const referral = walk(guidedUntil('medication', 'options'), 'proceed', 'ask_health_plan')
   assert.deepEqual(categories(referral), ['referral_inquiry'])
@@ -86,10 +87,50 @@ test('reset and fixture switch clear prior events and urgent has a demo-only sto
 })
 
 test('shortening a previously edited path logs the optional context shortcut', () => {
-  const duration = guidedUntil('independent', 'duration')
+  const duration = guidedUntil('review', 'duration')
   const individuallySkipped = run(duration, { type: 'skip' })
   const back = run(individuallySkipped, { type: 'back' })
   const shortcut = run(back, { type: 'skip_context' })
   assert.equal(currentVisit(shortcut.flow).step, 'support')
   assert.ok(shortcut.events.some(({ name, option }) => name === 'optional_skipped' && option === 'optional_context'))
+})
+
+test('question count and elapsed time measure the first explicit action and persist by scenario only', () => {
+  const start = run(chooseFixture('independent'), { type: 'answer', choice: 'guided' }, undefined,
+    '2026-12-02T06:00:10.000Z')
+  const options = walk(start, 'independent', 'continue')
+  const deferred = run(options, { type: 'defer' }, undefined, '2026-12-02T06:00:14.000Z')
+  const profiled = run(deferred, { type: 'profile', field: 'barrier', choice: 'time' })
+  assert.deepEqual(profiled.metrics.independent, { questions: 1, firstActionMs: undefined })
+  assert.ok(profiled.events.some(({ name, readiness }) => name === 'action_deferred' && readiness === 'browsing'))
+  const learn = run(profiled, { type: 'answer', choice: 'learn' }, undefined, '2026-12-02T06:00:22.000Z')
+  assert.deepEqual(learn.metrics.independent, { questions: 1, firstActionMs: 12000 })
+  assert.ok(learn.events.some(({ name, readiness }) => name === 'option_selected' && readiness === 'need_info'))
+  const complete = walk(learn, 'proceed', 'open_resource')
+  assert.equal(complete.events.filter(({ name }) => name === 'first_action').length, 1)
+  const next = run(complete, { type: 'fixture', fixture: 'therapy' }, 'second')
+  assert.equal(next.events.length, 1)
+  const options2 = walk(next, 'guided', 'therapy', 'none', 'continue')
+  assert.equal(options2.metrics.therapy.questions, 2)
+  assert.equal(options2.metrics.independent.firstActionMs, 12000)
+  assert.equal(walk(options2, 'proceed').metrics.therapy.questions, 2)
+})
+
+test('question counts stop before just-in-time questions and ignore re-views', () => {
+  const assessment = walk(chooseFixture('unsure'), 'guided', 'benefits')
+  const back = run(assessment, { type: 'back' })
+  const compare = walk(back, 'benefits', 'continue')
+  assert.equal(compare.metrics.unsure.questions, 1)
+  const handoff = walk(compare, 'therapy', 'proceed', 'none')
+  assert.equal(handoff.metrics.unsure.questions, 1)
+  assert.equal(handoff.events.filter(({ name }) => name === 'first_action').length, 1)
+  assert.equal(handoff.events.filter(({ name, step }) => name === 'question_viewed' && step === 'therapy_context').length, 1)
+})
+
+test('the detailed review retains a materially longer question sequence than the short journeys', () => {
+  const primary = guidedUntil('review', 'options')
+  const secondary = guidedUntil('review_existing', 'options')
+  assert.equal(primary.metrics.review.questions, 9)
+  assert.equal(secondary.metrics.review_existing.questions, 10)
+  assert.equal(guidedUntil('medication', 'options').metrics.medication.questions, 3)
 })

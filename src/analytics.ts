@@ -21,7 +21,7 @@ type EventName =
   | 'discovery_started' | 'question_viewed' | 'response_selected' | 'answer_changed'
   | 'optional_skipped' | 'screening_result_viewed' | 'discovery_completed' | 'options_presented'
   | 'option_selected' | 'mock_handoff' | 'relevance_feedback' | 'safety_override'
-  | 'reset' | 'demo_fixture_changed'
+  | 'reset' | 'demo_fixture_changed' | 'first_action' | 'profile_answered' | 'action_deferred'
 
 export type AnalyticsEvent = {
   name: EventName
@@ -37,13 +37,21 @@ export type AnalyticsEvent = {
   fixture?: FixtureId
   assessment?: AssessmentStatus
   reReview?: boolean
+  readiness?: 'ready' | 'need_info' | 'browsing'
+  profileField?: 'barrier' | 'cbtReason'
 }
 
-export type DemoState = { flow: FlowState; sessionId: string; events: readonly AnalyticsEvent[] }
+export type RunMetrics = { questions: number; firstActionMs?: number }
+export type DemoState = {
+  flow: FlowState
+  sessionId: string
+  events: readonly AnalyticsEvent[]
+  metrics: Partial<Record<FixtureId, RunMetrics>>
+}
 export type DemoAction = { action: FlowAction; at: string; nextSessionId?: string }
 
 export function initialDemo(sessionId: string): DemoState {
-  return { flow: initialFlow(), sessionId, events: [] }
+  return { flow: initialFlow(), sessionId, events: [], metrics: {} }
 }
 
 function completionCategory(destination: Destination, action: string): Category {
@@ -58,6 +66,16 @@ function completionCategory(destination: Destination, action: string): Category 
   }
 }
 
+function summarizeRun(events: readonly AnalyticsEvent[]): RunMetrics | undefined {
+  const start = events.find(({ name }) => name === 'discovery_started')
+  if (!start) return undefined
+  const first = events.findIndex(({ name }) => name === 'first_action')
+  const beforeAction = first < 0 ? events : events.slice(0, first)
+  const questions = new Set(beforeAction.filter(({ name }) => name === 'question_viewed').map(({ step }) => step)).size
+  const firstActionMs = first < 0 ? undefined : Math.max(0, Date.parse(events[first].at) - Date.parse(start.at))
+  return { questions, firstActionMs }
+}
+
 export function reduceDemo(state: DemoState, { action, at, nextSessionId }: DemoAction): DemoState {
   const flow = transition(state.flow, action)
   if (flow === state.flow) return state
@@ -70,12 +88,19 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
       ? { name: 'demo_fixture_changed', at, step, scope: 'demo', fixture: flow.fixture }
       : { name: 'reset', at, step, scope: 'demo' })
     if (step === 'urgent') events.push({ name: 'safety_override', at, step, scope: 'demo' })
-    return { flow, sessionId: nextSessionId ?? state.sessionId, events }
+    return {
+      flow, sessionId: nextSessionId ?? state.sessionId, events,
+      metrics: step === 'urgent' ? { ...state.metrics, [flow.fixture]: { questions: 0 } } : state.metrics,
+    }
   }
 
   if (action.type === 'feedback') {
     if (action.choice === prior.feedback) return state
     events.push({ name: 'relevance_feedback', scope: 'member', at, step, option: action.choice })
+  } else if (action.type === 'defer') {
+    events.push({ name: 'action_deferred', scope: 'member', at, step, readiness: 'browsing' })
+  } else if (action.type === 'profile') {
+    events.push({ name: 'profile_answered', scope: 'member', at, step, option: action.choice, profileField: action.field })
   } else {
     const direction = action.type === 'back' ? 'back' : 'forward'
     const destination = getDestination(flow)
@@ -104,7 +129,13 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
         report('option_selected', {
           step: prior.step, option: committed, destination,
           category: educational ? 'education' : undefined,
+          readiness: committed === 'learn' ? 'need_info' : committed === 'proceed' ? 'ready' : undefined,
         })
+        if (committed !== 'return_priority' &&
+          state.events.some(({ name }) => name === 'discovery_started') &&
+          !state.events.some(({ name }) => name === 'first_action')) {
+          report('first_action', { step: prior.step, option: committed, destination })
+        }
       }
       if (step === 'options' || step === 'comparison') {
         if (!state.events.some(({ name }) => name === 'discovery_completed')) report('discovery_completed', { destination })
@@ -132,5 +163,10 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
     }
   }
 
-  return { ...state, flow, events: [...state.events, ...events] }
+  const updatedEvents = [...state.events, ...events]
+  const summary = summarizeRun(updatedEvents)
+  return {
+    ...state, flow, events: updatedEvents,
+    metrics: summary ? { ...state.metrics, [flow.fixture]: summary } : state.metrics,
+  }
 }
