@@ -12,3 +12,7 @@ Marvin Care Navigator is an independent case study. The demo uses fictional revi
 | Accessibility and operations | The demo has browser and keyboard checks at representative sizes. | Complete an independent accessibility audit, validate copy with intended users and confirm service load and follow-up capacity. |
 
 Marvin’s public materials describe therapy eligibility verification and medication management through a therapist referral. Actual access, benefits and costs should be confirmed for the member. [Therapy coverage](https://www.marvin.support/article/40-how-does-payment-work) · [Medication management](https://www.marvin.support/article/39-does-marvin-prescribe-medication)
+
+
+## Clinical detection and growth measurement
+The primary demo illustrates member-expressed unmet need followed by independent fictional review. It does not detect undisclosed psychiatric needs. Production requires a clinically approved screening opportunity where indicated, including CBT-first browsing, without imposing unnecessary screening on ordinary resource access. Existing psychotherapy assessments and AI coaching are integration candidates, not verified self-guided CBT capabilities. The production North Star counts verified completed initial clinical visits per 1,000 eligible members; clinical appropriateness and missed needs require separate governed evaluation. See [growth measurement and rollout](GROWTH_MEASUREMENT.md).
