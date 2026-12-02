@@ -44,3 +44,6 @@
 | D41 | Keep fictional CBT review case-specific | Ordinary CBT preview proceeds without assessment. Explicit review fixtures and established clinical review findings retain precedence. |
 | D42 | Make the CBT escalation member-led | Supersedes the scenario-specific gate in D41. All fixtures allow ordinary CBT preview. An explicit request for more support opens additional discovery, and an established review finding still takes precedence. Fictional clinician responses remain independent of answers. |
 | D43 | Freeze the implemented scope | FLOW_SPEC.md describes the current behavior. Earlier proposal and implementation decisions remain in this log, the actual prompt diary and Git history. |
+| D44 | Separate measurable growth outcomes from clinical appropriateness | Count completed initial visits per 1,000 eligible members; use distinct acquisition, activation and nurture KPIs and clinically governed appropriateness/missed-need guardrails. |
+| D45 | Pilot optional guidance before broad menu replacement | Preserve direct access, use the smallest independent tests, and evaluate friction, diversion, member value and capacity before scaling. |
+| D46 | Orchestrate existing services before adding new ones | Investigate existing assessments and AI coaching, personalized support plans and connected care; none are implemented in the frozen prototype. |
