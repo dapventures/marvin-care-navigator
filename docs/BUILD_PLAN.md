@@ -1,5 +1,5 @@
 # Build plan
-Status: M0–M2 completed. M3–M5 are pending. Estimates are hands-on planning allowances, not commitments.
+Status: M0–M3 completed. M4 and M5 are pending. Estimates are hands-on planning allowances, not commitments.
 | Milestone | Scope | Minutes | Exit gate |
 |---|---|---:|---|
 | M0 | Repository docs and scaffold | 5 | Specs committed; scaffold verified |

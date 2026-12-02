@@ -1,5 +1,5 @@
 # Test plan
-Status: M2 onboarding checks passed. T01–T03 and T11 remain pending. T04 and T08 passed for the gate and in-memory path respectively. Repeat them when outcomes and events are available.
+Status: M3 outcome, onboarding and safety checks passed. Reset passed for in-memory state. Local-event verification in T08 and T11 is pending M4.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
@@ -39,3 +39,17 @@ Recorded 2026-12-01 in the M2 implementation commit.
 | T09 | Checked the preference screen at 320, 375, 430 and 1280 CSS pixels with zero horizontal overflow. Choice cards measured 48 CSS pixels high. Visually reviewed the 375 px guide acknowledgment. |
 | T10 | Used Tab, Enter and an arrow key to open the guide, select a scenario, and advance through the required gate. Verified visible radio focus, heading focus and its acknowledgment description. Representative new text pairs had at least 6.60:1 contrast and the default choice boundary had 3.47:1 against white. Reviewed styles for motion. |
 | T12 | All 11 state tests passed. TypeScript and the Vite production build passed. |
+
+## M3 evidence
+
+Recorded 2026-12-01 in the M3 implementation commit.
+
+| Test | Method and result |
+|---|---|
+| T01 | State and browser checks confirmed that the CBT suggestion reflects the after-shift answer, lists two alternatives, and opens the sample exercise. The browser completed the exercise without answering relevance feedback and opened the benefits-check alternative. |
+| T02 | Chose human support after a work-stress answer. The therapy suggestion kept the work context. In the browser, selected a fictional Saturday slot, verified the simulated confirmation, and used Back to recover the slot. |
+| T03 | Chose CBT for Riley in the guided flow and reached clinical review with the rotating-shift rationale and the fictional screening explanation. Opened and finished the review preview. State tests checked all four preferences and verified that review remains primary after previewing an alternative. |
+| T04, T06, T07 | State tests and browser checks confirmed that the urgent fixture stops guided and direct paths, including after editing a completed path. Verified visible 988/911 and the absence of a care CTA on the urgent screen. Direct exploration required the standard gate before showing a suggestion. |
+| T05, T08 | Returning from a mock booking restored feedback. Changing the preference recomputed the suggestion and cleared stale feedback and handoff state. Verified reset and preview repeatability in state tests. |
+| T09, T10 | At 320, 375, 430 and 1280 CSS pixels, the review outcome had no horizontal overflow and feedback targets measured 44 CSS pixels. Visually reviewed the 375 px outcome. Verified visible focus and Enter activation on the primary CTA. |
+| T12 | `npm test` passed all 18 state tests and `npm run build` passed. |

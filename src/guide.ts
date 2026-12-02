@@ -3,7 +3,6 @@ export type Choice = {
   label: string
   detail?: string
   acknowledgment?: string
-  urgent?: boolean
 }
 
 export type Question = {
@@ -19,16 +18,49 @@ export const entryChoices = [
   { id: 'explore', label: 'Explore a sample journey' },
 ] as const
 
+type Scenario = Choice & {
+  safety: 'standard' | 'urgent'
+  screening?: 'clinical-review'
+  sample?: { intent: string; context: string; preference: string }
+}
+
+export const scenarios: readonly Scenario[] = [
+  {
+    id: 'nurse',
+    label: 'Sam · ICU nurse',
+    detail: 'Looking for ways to leave a demanding shift behind.',
+    safety: 'standard',
+    sample: { intent: 'work', context: 'decompress', preference: 'self-guided' },
+  },
+  {
+    id: 'resident',
+    label: 'Alex · Medical resident',
+    detail: 'Curious about talking with someone who understands changing schedules.',
+    safety: 'standard',
+    sample: { intent: 'professional', context: 'schedule', preference: 'human' },
+  },
+  {
+    id: 'review',
+    label: 'Riley · Respiratory therapist',
+    detail: 'Prefers self-guided CBT. A preset fictional screening result flags clinical review.',
+    safety: 'standard',
+    screening: 'clinical-review',
+    sample: { intent: 'recovery', context: 'rotation', preference: 'self-guided' },
+  },
+  {
+    id: 'urgent',
+    label: 'Jordan · Emergency nurse',
+    detail: 'Sample scenario with a fictional urgent-support flag.',
+    safety: 'urgent',
+  },
+]
+
 export const questions = {
   scenario: {
     section: 'Fictional scenario',
     title: 'Whose story should we follow?',
     prompt: 'Pick a fictional member. Use their story as you make choices along the way.',
-    choices: [
-      { id: 'nurse', label: 'Sam · ICU nurse', detail: 'Looking for ways to leave a demanding shift behind.' },
-      { id: 'resident', label: 'Alex · Medical resident', detail: 'Curious about support that fits a changing schedule.' },
-      { id: 'urgent', label: 'Jordan · Emergency nurse', detail: 'Sample scenario with a fictional urgent-support flag.', urgent: true },
-    ],
+    choices: scenarios,
   },
   safety: {
     section: 'Fictional safety gate',

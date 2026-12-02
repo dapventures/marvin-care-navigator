@@ -2,7 +2,7 @@
 
 Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-**Status:** M0–M2 implemented. The private demo covers fictional scenario selection, a required safety gate and adaptive onboarding. M3 will add the simulated care outcomes.
+**Status:** M0–M3 implemented. The private demo covers fictional scenario selection, a required safety gate, adaptive onboarding, and tailored care suggestions with simulated handoffs.
 
 ## Product direction
 Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
@@ -33,11 +33,11 @@ npm run build
 npm run preview
 ```
 
-Use the URL printed by Vite. `dev` serves the editable app, `test` runs the onboarding state tests, `build` type-checks and writes `dist/`, and `preview` serves that production build.
+Use the URL printed by Vite. `dev` serves the editable app, `test` runs the onboarding and care-path state tests, `build` type-checks and writes `dist/`, and `preview` serves that production build.
 
 ## Technical approach
 
-React and TypeScript render the shell. Vite builds static assets. Question copy and choices live in `src/guide.ts`. Pure transitions in `src/onboarding.ts` manage the in-memory path, including back, edits, skip and reset. Guided entry adapts to the selected intent. Sample exploration goes from the safety gate to the end of the M2 preview. The urgent fixture stops at the gate on either path. M3 adds the care options and mock handoffs. Local event logging is scoped to M4.
+React and TypeScript render the shell. Vite builds static assets. Question copy and choices live in `src/guide.ts`. Pure transitions in `src/onboarding.ts` manage the in-memory path, including back, edits, skip and reset. Guided entry adapts to the selected intent. Sample exploration uses the selected member’s preset answers after the safety gate. `src/care.ts` defines the suggestion logic and preview copy. Outcomes cover self-guided CBT, human therapy, and a clinical-review fixture that takes precedence over preferences. The urgent fixture stops at the gate on either path. Optional relevance feedback stays in memory. Local event logging is scoped to M4.
 
 ## ChatGPT Sites
 

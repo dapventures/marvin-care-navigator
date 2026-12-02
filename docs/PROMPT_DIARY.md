@@ -56,3 +56,17 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Scope decisions:** Used an explicit urgent fixture and placed the two U.S. resource numbers at the gate. Kept the clinical-review fixture and care outcomes in M3. Retained answers when using Back and dropped later answers once an earlier change was confirmed.
 
 **Verification:** See the [M2 test evidence](TEST_PLAN.md#m2-evidence). The implementation commit includes this entry.
+
+### PD-010 — Tailored care outcomes (2026-12-01, excerpt)
+
+> Build the personalized care outcomes using the context and preferences collected during onboarding. I want the outcome to feel like a tailored next step from Marvin rather than just showing the 3 existing care options again.
+>
+> Show a primary suggested next step, why its relevant, alternative support options and an actionable CTA into a simulated existing Marvin experience.
+>
+> Include the self guided CBT, human therapy and clinical review pathways. Add the fictional scenario where someone initially prefers CBT but an approved screening outcome indicates further clinical review may be appropriate. Use an explicit fictional fixture for this, don't infer clinical needs from preferences or invent medical thresholds.
+
+**Output:** Built three primary suggestions and simulated handoffs, a benefits-check alternative, and an optional relevance question. Riley’s preset fictional screening result takes precedence over the CBT preference. Urgent still stops both entry paths.
+
+**Scope decisions:** Used existing public descriptions of scheduling, benefits checks and self-service exercises as workflow references. Presented clinical review as a fictional handoff. Standard paths prioritize an explicit support preference and use intent as a fallback.
+
+**Verification:** All 18 state tests and the production build passed. Browser walkthroughs covered the four outcomes, conflicts and edits, mock handoffs, relevance feedback, safety and responsive layout. See the [test evidence](TEST_PLAN.md#m3-evidence).

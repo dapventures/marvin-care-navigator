@@ -17,3 +17,6 @@
 | D14 | Use preset fictional scenario flags for the safety gate | Both entries pass a gate. The urgent fixture interrupts at the gate, with real U.S. resource numbers listed for context. No answers are used to infer urgency. |
 | D15 | Keep answers while reviewing, then discard dependent answers on edit | Back preserves choices. Submitting an unchanged answer keeps the existing path. Submitting an edit or choosing skip after answering drops the downstream path. |
 | D16 | End M2 before care options | Guided onboarding ends after support preference. Sample exploration ends after its required safety gate while M3 options are pending. |
+| D17 | Suggest one next step with a contextual rationale and alternatives | A member can preview the suggested option or choose another form of support. Explicit preferences take precedence in standard fixtures. |
+| D18 | Give preset flags precedence over preferences | Urgent stops before any options. Riley’s fictional screening result suggests review even when the member prefers CBT. |
+| D19 | Use reversible, local previews and feedback | A mock therapy slot, CBT exercise, benefits check and clinical-review explainer illustrate service handoffs. Relevance feedback stays with the current suggestion until upstream edits or reset. |

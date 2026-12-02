@@ -1,8 +1,10 @@
-import { useEffect, useReducer, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useReducer, useRef, useState, type Dispatch, type Ref } from 'react'
 import { createRoot } from 'react-dom/client'
+import { feedbackChoices, handoffChoices, pathways, type Feedback, type PathwayId, type Recommendation } from './care'
 import { entryChoices, type Question } from './guide'
 import {
-  currentVisit, getAcknowledgment, getProgress, getQuestion, initialFlow, transition,
+  currentVisit, getAcknowledgment, getHandoff, getHandoffChoice, getProgress,
+  getQuestion, getRecommendation, initialFlow, transition,
   type FlowAction,
 } from './onboarding'
 import './styles.css'
@@ -26,10 +28,11 @@ function GuideIllustration() {
   )
 }
 
-function QuestionControls({ question, answer, dispatch }: {
+function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue' }: {
   question: Question
   answer: string | null | undefined
   dispatch: Dispatch<FlowAction>
+  submitLabel?: string
 }) {
   const [selected, setSelected] = useState(answer ?? '')
   const singleChoice = question.choices.length === 1 ? question.choices[0] : undefined
@@ -55,7 +58,7 @@ function QuestionControls({ question, answer, dispatch }: {
       )}
       <div className="flow-actions">
         <button className="button primary" type="submit" disabled={!singleChoice && !selected}>
-          {singleChoice?.label ?? 'Continue'}
+          {singleChoice?.label ?? submitLabel}
         </button>
         {question.optional && (
           <button className="button quiet" type="button" onClick={() => dispatch({ type: 'skip' })}>
@@ -67,9 +70,86 @@ function QuestionControls({ question, answer, dispatch }: {
   )
 }
 
+function CareOptions({ recommendation, feedback, heading, dispatch }: {
+  recommendation: Recommendation
+  feedback: Feedback | undefined
+  heading: Ref<HTMLHeadingElement>
+  dispatch: Dispatch<FlowAction>
+}) {
+  const { primary, alternatives, reason } = recommendation
+  const pathway = pathways[primary]
+
+  return (
+    <>
+      <p className="guide-label">Marvin’s suggestion · {pathway.name}</p>
+      <h1 id="flow-heading" tabIndex={-1} ref={heading} aria-describedby="guide-note">{pathway.title}</h1>
+      <p className="intro">{reason}</p>
+      <div className="flow-actions">
+        <button className="button primary" onClick={() => dispatch({ type: 'answer', choice: primary })}>
+          {pathway.cta}
+        </button>
+      </div>
+      <section className="outcome-section" aria-labelledby="other-options">
+        <h2 id="other-options">Other ways to get support</h2>
+        <div className="alternative-options">
+          {alternatives.map((id) => (
+            <button className="alternative-option" key={id}
+              onClick={() => dispatch({ type: 'answer', choice: id })}>
+              <span className="choice-label">{pathways[id].cta}</span>
+              <span className="choice-detail">{pathways[id].alternative}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <fieldset className="outcome-section relevance">
+        <legend>Does this suggestion feel relevant? <span>(Optional)</span></legend>
+        <div className="relevance-choices">
+          {feedbackChoices.map(({ id, label }) => (
+            <label className="choice-card" key={id}>
+              <input type="radio" name="relevance" checked={feedback === id}
+                onChange={() => dispatch({ type: 'feedback', choice: id })} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  )
+}
+
+function CareHandoff({ pathwayId, answer, heading, dispatch }: {
+  pathwayId: PathwayId
+  answer: string | null | undefined
+  heading: Ref<HTMLHeadingElement>
+  dispatch: Dispatch<FlowAction>
+}) {
+  const pathway = pathways[pathwayId]
+  const question = {
+    section: 'Simulated handoff',
+    title: pathway.handoffTitle,
+    prompt: pathway.handoffIntro,
+    choices: handoffChoices[pathwayId],
+  }
+
+  return (
+    <>
+      <p className="guide-label">Simulated Marvin experience</p>
+      <h1 id="flow-heading" tabIndex={-1} ref={heading}>{question.title}</h1>
+      <p className="intro" id="question-prompt">{question.prompt}</p>
+      {pathway.handoffDetails.length > 0 && (
+        <ul className="handoff-details">
+          {pathway.handoffDetails.map((detail) => <li key={detail}>{detail}</li>)}
+        </ul>
+      )}
+      <QuestionControls key={pathwayId} question={question} answer={answer} dispatch={dispatch}
+        submitLabel="Simulate booking" />
+    </>
+  )
+}
+
 function App() {
   const [state, dispatch] = useReducer(transition, undefined, initialFlow)
-  const { step, answer } = currentVisit(state)
+  const { step, answer, feedback } = currentVisit(state)
   const heading = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef(step)
 
@@ -81,7 +161,10 @@ function App() {
   }, [step])
 
   const progress = getProgress(state)
-  const acknowledgment = getAcknowledgment(state)
+  const recommendation = step === 'options' ? getRecommendation(state) : undefined
+  const acknowledgment = recommendation?.acknowledgment ?? getAcknowledgment(state)
+  const pathway = getHandoff(state)
+  const sampleAppointment = step === 'complete' && pathway === 'therapy' ? getHandoffChoice(state) : undefined
   const question = getQuestion(step)
 
   return (
@@ -164,15 +247,20 @@ function App() {
                 </>
               )}
 
+              {recommendation && (
+                <CareOptions recommendation={recommendation} feedback={feedback} heading={heading} dispatch={dispatch} />
+              )}
+
+              {step === 'handoff' && pathway && (
+                <CareHandoff pathwayId={pathway} answer={answer} heading={heading} dispatch={dispatch} />
+              )}
+
               {step === 'complete' && (
                 <>
-                  <p className="guide-label">Onboarding complete</p>
-                  <h1 id="flow-heading" tabIndex={-1} ref={heading} aria-describedby={acknowledgment ? 'guide-note' : undefined}>
-                    You’ve reached the end of this demo.
-                  </h1>
-                  <p className="intro">
-                    Care options come after this preview. You can start over to try another fictional journey.
-                  </p>
+                  <p className="guide-label">Simulation complete</p>
+                  <h1 id="flow-heading" tabIndex={-1} ref={heading}>You’ve finished the preview.</h1>
+                  {sampleAppointment && <p className="intro">Simulated appointment: {sampleAppointment.label}</p>}
+                  <p className="intro">Go back to revisit the preview, or start another fictional journey.</p>
                 </>
               )}
             </div>

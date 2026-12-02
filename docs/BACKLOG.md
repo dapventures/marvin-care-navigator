@@ -1,14 +1,15 @@
 # Backlog
-M0–M2 implemented. All other stories remain pending unless noted below.
+M0–M3 implemented. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
-| Done through M2 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
+| Done through M3 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
 | Done | ONB-02–ONB-09 | Structured intent and preferences, four optional context branches, acknowledgments, adaptive progress, back/edit and skip. Sample exploration passes the safety gate. |
-| Done for M2 | TRI-01, TRI-07 | Fictional scenario selection and urgent interruption at the required gate. Recheck the override once M3 adds outcomes. |
-| Done for M2 | QA-01–QA-05 | State and browser evidence recorded in the test plan. Repeat relevant checks as outcomes and events are added. |
+| Done | TRI-01–TRI-09 | Contextual primary suggestion and alternatives, preset clinical-review conflict, urgent override, simulated handoffs, and optional relevance feedback. |
+| Done | ENG-01 | Short sample CBT exercise in the mock resource-library handoff. |
+| Done through M3 | QA-01–QA-05 | M3 state and browser evidence includes pathway conflicts, back edits, urgent override, keyboard and layout. Repeat relevant checks when events are added. |
 | In progress | DOC-01, DOC-02, DOC-04 | Shell and flow architecture, actual prompts and private Sites release workflow documented. Broader demo packaging is M5. |
 
 
