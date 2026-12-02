@@ -1,5 +1,5 @@
 # Test plan
-Status: Progressive profiling and M4 checks passed. The local event tests cover T08 and T11 for this simulation.
+Status: Prototype frozen. The final recorded verification on 2026-12-02 reports 36 passing regression tests, a passing production build and 70 reachable screen variants across six viewport/text configurations (420 measurements). Earlier milestone evidence below is historical. See [prototype freeze checks](#prototype-freeze-checks). Documentation-only revisions do not constitute a new test run.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
