@@ -6,11 +6,11 @@ The post-enrollment flow, mobile shell, fictional account lifecycle and member-l
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens and native-style mobile shell verified in T09, T10 and T12. |
 | Done through M4 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
-| Done | ONB-02–ONB-09 | Direct comparison shows education immediately. Guided discovery branches on member intent. Optional CBT motivation and the unsure goal shape education. Assessment starts only when a member proceeds to access. |
+| Done | ONB-02–ONB-09 | Direct comparison shows education immediately. Guided discovery branches on member intent. Optional CBT motivation and the unsure goal shape education. Education and ordinary CBT access do not require assessment; additional support or applicable clinical access opens the simulated assessment. |
 | Done | TRI-01–TRI-09 | Fictional account and care scenarios, retained assessment snapshots, clinical and urgent precedence, just-in-time multi-provider context, and optional feedback. |
 | Done | ONB-10 | Member home, save and exit, resume and navigation-only restart. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
-| Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. The final browser audit measured 66 screen variants at five viewport sizes and at 200% text. All four standard sizes passed without vertical overflow. |
+| Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. The final freeze audit measured 70 reachable variants across six viewport/text configurations (420 measurements). All four standard sizes passed without vertical overflow; small and enlarged-text fallbacks retain scrolling. |
 | Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to first useful care information, first interaction, assessment submission and simulated activation by scenario. Lifecycle events distinguish exit, explicit deferral, resume and restart. |
 | Done | DOC-01–DOC-04 | README, spec, prompt diary, production limitations and private Sites release included. |
 
@@ -57,3 +57,11 @@ The post-enrollment flow, mobile shell, fictional account lifecycle and member-l
 | DOC-05 | Should | Representative screenshots |
 ## Won't
 Runtime AI, free text, voice, persistent clinical memory, live booking, real screening or diagnosis. Kano hypotheses: safety/privacy/autonomy must-be; guidance and time to value performance; character attractive or reverse depending on audience. Not survey-validated.
+
+
+## Future production hypotheses (not implemented)
+- Employer-to-app acquisition: one targeted communication and attributed mobile link.
+- Optional guided discovery alongside direct pathways; required clinical protections apply across groups.
+- One contextual CBT helpfulness/readiness check-in, then consented interruption recovery and reactivation.
+- Investigate personalized support plans, shift-aware resources, existing AI coaching integration and connected care before building new services.
+See [growth measurement and rollout](GROWTH_MEASUREMENT.md) for sequencing and success metrics. No new prototype features are planned.
