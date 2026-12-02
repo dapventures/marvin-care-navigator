@@ -141,7 +141,14 @@ button { cursor: pointer; }
 }
 .nav-control:hover, .nav-control:active { background: #f0edfb; }
 .nav-back { grid-column: 1; grid-row: 1; margin-left: .125rem; }
-.nav-reset { grid-column: 3; grid-row: 1; justify-self: end; }
+.nav-close { grid-column: 3; grid-row: 1; justify-self: end; }
+.close-icon { position: relative; width: 1rem; height: 1rem; }
+.close-icon::before, .close-icon::after {
+  position: absolute; top: 7px; inset-inline: 0; height: 2px; border-radius: 2px; background: currentColor; content: '';
+}
+.close-icon::before { rotate: 45deg; }
+.close-icon::after { rotate: -45deg; }
+.sheet-action { width: 100%; margin-top: .8rem; }
 .back-chevron, .row-chevron { flex: none; width: .48rem; height: .48rem; border: solid currentColor; border-width: 0 2px 2px 0; }
 .back-chevron { rotate: 135deg; }
 .row-chevron { rotate: -45deg; color: var(--purple); opacity: .7; }

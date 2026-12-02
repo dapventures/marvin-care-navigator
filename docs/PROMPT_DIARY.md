@@ -280,3 +280,29 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Added the desktop iPhone frame, frameless mobile layout, compact navigation, pinned action tray, contextual sheets and separate presenter surface. Retained the existing care engine and analytics. The comparison uses shorter service, access and commitment copy, with the full terms available on the pathway.
 
 **Verification.** All 23 journey tests and the production build passed. See [mobile shell evidence](TEST_PLAN.md#mobile-shell-visual-and-functional-checks).
+
+### PD-019 — Account lifecycle and medication access (2026-12-02, full prompt)
+
+> A few product gaps to address alongside our mobile native redesign.
+>
+> Marvin's published medication management program requires a referral from a Marvin therapist and continued Marvin therapy. But someone exploring medication management may have an outside therapist, an existing prescriber, no therapist or simply want information. Don't assume they already have a Marvin therapist.
+>
+> Separate medication interest, clinical appropriateness and service access. Only show current Marvin therapist information when it exists in the fictional member record or has been explicitly established. Ask about existing care relationships only when needed for access. Support multiple provider relationships and don't force someone with an outside therapist to switch.
+>
+> Also account for the member lifecycle. We're currently treating everyone like a new account holder completing onboarding in one session.
+>
+> Add a lightweight simulated account entry state for new members, existing members who haven't completed discovery, returning members with saved progress and existing members receiving care.
+>
+> Add native close behavior with a save and exit bottom sheet, continue where I left off and start fresh. Preserve confirmed fictional navigation progress and handle submitted or pending assessments separately. Don't clear or fabricate official clinical records. Use in-memory fictional state only, no real health data persistence.
+>
+> An existing account holder should be able to enter care discovery from a minimal member home rather than being forced to onboard again.
+>
+> Extend the analytics inspector to distinguish exit, explicit deferral, resume, restart and pathway activation. Document proposed consent-based recovery messaging but don't build live notifications.
+>
+> Keep this within the same care discovery flow and mobile device shell. No full authentication, member dashboard, backend or additional product systems.
+>
+> Update the exact flow spec, account and journey state transitions, medication access rules, tests and prompt diary. Verify the new member, outside therapist, existing Marvin therapist and interrupted onboarding scenarios before releasing the updated Site.
+
+**Output.** Added fictional member entry states, a minimal existing-member home, and save, resume and restart. Preserved submitted snapshots and findings while allowing a fresh discovery draft. Separated education, clinical review and access to medication support. Multiple relationships can be used together and only a confirmed Marvin therapist exposes the Marvin referral route. The inspector shows lifecycle milestones separately. Documented opt-in recovery as a proposal.
+
+**Verification.** All 31 automated tests and the production build passed. Browser checks covered new and returning members, outside care with a prescriber, a Marvin therapist, explicit multi-select, and closing and resuming before and after submission. See [account lifecycle evidence](TEST_PLAN.md#account-lifecycle-and-medication-access-checks).

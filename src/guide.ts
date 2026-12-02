@@ -55,12 +55,24 @@ export const questions = {
     choices: [choice('little', 'My usual activities are unchanged'), choice('somewhat', 'Some activities take more effort'), choice('substantial', 'I’m having trouble keeping up with usual activities'), unsure],
   },
   therapy_context: {
-    section: 'Your context', title: 'Are you already working with a therapist?',
-    prompt: 'This helps show how you can get to the next step.',
+    section: 'Your context', title: 'Which therapists are you working with?',
+    prompt: 'Select all that apply so we can show the right access options.',
+    multiple: true, exclusive: ['none', 'prefer_not'],
     choices: [
-      choice('marvin', 'Yes, a Marvin therapist'), choice('outside', 'Yes, a therapist outside Marvin'),
-      choice('current_unsure', 'I have a therapist and I’m not sure'), choice('none', 'No current therapist'),
+      choice('marvin', 'A Marvin therapist'), choice('outside', 'A therapist outside Marvin'),
+      choice('current_unsure', 'A therapist I can’t identify here'), choice('none', 'No current therapist'),
       choice('prefer_not', 'I’d rather not say'),
+    ],
+  },
+  medication_context: {
+    section: 'Your context', title: 'Who is part of your care today?',
+    prompt: 'Select all that apply. This helps us show who you could ask.',
+    multiple: true, exclusive: ['none', 'prefer_not'],
+    choices: [
+      choice('marvin', 'A Marvin therapist'), choice('outside', 'A therapist outside Marvin'),
+      choice('prescriber', 'A clinician who prescribes my medication'),
+      choice('current_unsure', 'A therapist I can’t identify here'),
+      choice('none', 'None of these'), choice('prefer_not', 'I’d rather not say'),
     ],
   },
   support: {
@@ -80,12 +92,12 @@ export const questions = {
     ],
   },
   medication: {
-    section: 'Your context', title: 'Is there anything you’d like help with around medication?',
-    prompt: 'Choose the question you’d most like to explore.', optional: true,
+    section: 'Your goal', title: 'What would you like to do about medication?',
+    prompt: 'Choose the kind of help you want.',
     choices: [
-      choice('discuss', 'Discuss whether medication might be an option'),
-      choice('current', 'Ask about medication I’m already taking'),
-      choice('access', 'Find out how to reach a prescriber'), unsure, choice('none', 'Nothing right now'),
+      choice('information', 'Just learn how medication management works'),
+      choice('current', 'Ask about medication I already take'),
+      choice('access', 'Explore access to medication management'),
     ],
   },
   motivation: {
@@ -103,12 +115,10 @@ export const questions = {
 } satisfies Record<string, Question>
 
 export type IntakeStep = keyof typeof questions
+export type CareRelationship = 'marvin' | 'outside' | 'prescriber' | 'current_unsure'
 export type AssessmentFinding = 'psychiatric_review' | 'reviewed_no_followup'
 export function hasTherapist(support?: readonly string[]) {
   return support?.includes('therapy') ?? false
-}
-export function hasMedication(support?: readonly string[]) {
-  return support?.includes('medication') ?? false
 }
 export function hasActiveSupport(support?: readonly string[]) {
   return support?.some((id) => id === 'cbt' || id === 'therapy' || id === 'medication' || id === 'other_support') ?? false

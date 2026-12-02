@@ -289,7 +289,7 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
       )}
       <QuestionControls key={destination} question={question} answer={answer} dispatch={dispatch}
         submitLabel={destination === 'therapy' ? 'Simulate booking'
-          : destination === 'existing_therapy' ? 'Simulate the follow-up' : 'Simulate a referral inquiry'} />
+          : destination === 'existing_therapy' ? 'Simulate the follow-up' : 'Simulate this inquiry'} />
       <button className="button quiet compare-button" onClick={() => dispatch({ type: 'answer', choice: 'compare' })}>
         Compare support options
       </button>
@@ -300,30 +300,25 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
 function App() {
   const [demo, send] = useReducer(reduceDemo, undefined, () => initialDemo(crypto.randomUUID()))
   const state = demo.flow
+  const atHome = demo.surface === 'home'
   const dispatch: Dispatch<DemoCommand> = (action) => send({
     action,
     at: new Date().toISOString(),
-    nextSessionId: action.type === 'fixture' || action.type === 'reset' ? crypto.randomUUID() : undefined,
+    nextSessionId: action.type === 'fixture' ? crypto.randomUUID() : undefined,
   })
   const { step, answer, feedback } = currentVisit(state)
   const heading = useRef<HTMLHeadingElement>(null)
   const screen = useRef<HTMLElement>(null)
-  const previous = useRef(state.history[0])
-  const fixture = useRef(demo.fixture)
-  const priorCursor = useRef(state.cursor)
+  const screenKey = `${demo.fixture}:${demo.surface}:${state.cursor}:${step}`
+  const previousScreen = useRef(screenKey)
   const choose = (choice: string) => dispatch({ type: 'answer', choice })
 
   useEffect(() => {
-    if (previous.current !== currentVisit(state) || fixture.current !== demo.fixture) {
-      if (priorCursor.current !== state.cursor || fixture.current !== demo.fixture || state.cursor === 0) {
-        if (screen.current) screen.current.scrollTop = 0
-        heading.current?.focus({ preventScroll: true })
-      }
-      previous.current = currentVisit(state)
-      fixture.current = demo.fixture
-      priorCursor.current = state.cursor
-    }
-  }, [step, state])
+    if (previousScreen.current === screenKey) return
+    previousScreen.current = screenKey
+    if (screen.current) screen.current.scrollTop = 0
+    heading.current?.focus({ preventScroll: true })
+  }, [screenKey])
 
   const signals = getSignals(state)
   const question = getQuestion(state)
@@ -337,19 +332,40 @@ function App() {
   const assessmentSummary = step === 'assessment_submit' ? getIntakeSummary(state) : []
   const finalChoice = destination && getHandoffChoices(destination, signals).find(({ id }) => id === signals.finalAction)
 
-  const hasNavigation = step !== 'welcome' && step !== 'urgent'
+  const hasNavigation = !atHome && step !== 'urgent'
   return (
     <MobileShell
-      onBack={hasNavigation ? () => dispatch({ type: 'back' }) : undefined}
-      onReset={hasNavigation ? () => dispatch({ type: 'reset' }) : undefined}
+      onBack={hasNavigation && state.cursor > 0 ? () => dispatch({ type: 'back' }) : undefined}
+      onSaveExit={hasNavigation ? () => dispatch({ type: 'account', visit: 'save_exit' }) : undefined}
       presenter={<>
         <DemoControls fixture={demo.fixture} dispatch={dispatch} />
         <AnalyticsInspector demo={demo} />
       </>}
     >
       <main className="screen-scroll" ref={screen}>
-        <div key={`${demo.fixture}:${state.cursor}:${step}`} className="screen-enter">
-        {step === 'welcome' ? (
+        <div key={screenKey} className="screen-enter">
+        {atHome ? (
+          <section className="flow-content" aria-labelledby="flow-heading">
+            <div className="companion-avatar"><GuideIllustration /></div>
+            <StepHeading title="Your member home" heading={heading} />
+            <p className="intro">{demo.saved ? 'Your care discovery progress is saved for this demo session.' : 'Explore care options whenever it’s useful to you.'}</p>
+            {state.recordedRelationships.includes('marvin') && <p className="intro">Your sample account has a current Marvin therapist.</p>}
+            {assessment.status === 'pending' && <p className="intro">Your submitted sample assessment is still pending.</p>}
+            {(assessment.status === 'result_available' || assessment.status === 're_review_needed') && (
+              <p className="intro">Your sample assessment finding is kept separately from discovery progress.</p>
+            )}
+            <ScreenActions>
+              {demo.saved ? (
+                <>
+                  <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'resume' })}>Continue where I left off</button>
+                  <button className="button secondary" onClick={() => dispatch({ type: 'account', visit: 'restart' })}>Start fresh</button>
+                </>
+              ) : (
+                <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'enter_discovery' })}>Explore care options</button>
+              )}
+            </ScreenActions>
+          </section>
+        ) : step === 'welcome' ? (
           <section className="welcome" aria-labelledby="welcome-heading">
             <div className="stage"><GuideIllustration /></div>
             <div className="welcome-content">
@@ -394,7 +410,7 @@ function App() {
 
               {step === 'assessment_submit' && (
                 <>
-                  <StepHeading title={assessment.status === 're_review_needed' ? 'Check your updated information'
+                  <StepHeading title={(assessment.status === 're_review_needed' || (assessment.status === 'pending' && assessment.contextChanged)) ? 'Check your updated information'
                     : assessment.status === 'in_progress' ? 'Check what you’ll submit' : 'Review your submitted information'} heading={heading} />
                   {assessmentSummary.length > 0 ? <IntakeDetails items={assessmentSummary} />
                     : <p className="intro">You haven’t shared any assessment details.</p>}
@@ -411,6 +427,7 @@ function App() {
                 <>
                   <StepHeading title="Your sample assessment is pending" heading={heading} />
                   <p className="intro">The sample assessment was submitted for simulated clinician review.</p>
+                  {assessment.contextChanged && <p className="intro">Your answers have changed since submission. The original submission stays on file, and the updated information will need review.</p>}
                   {assessment.checked && <p role="status">There’s no clinician-reviewed result available in this scenario yet.</p>}
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('check_assessment')}>Check simulated review</button>
@@ -531,7 +548,7 @@ function App() {
                   {isReview(destination) && (
                     <p className="intro">The clinician review request was simulated within this preview.</p>
                   )}
-                  <p className="intro">Go back to revisit the preview, or start another fictional journey.</p>
+                  <p className="intro">Go back to revisit the preview, or close to return to your member home.</p>
                 </>
               )}
             </div>

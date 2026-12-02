@@ -1,6 +1,45 @@
 # Flow specification
 
-The M5 section defines the final prototype. The progressive profiling section describes the preceding baseline. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+The account lifecycle and post-enrollment decision sections define the current prototype. Where the account section changes a rule, it takes precedence. The M5 and earlier milestone sections record historical decisions. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+
+## Account lifecycle and medication access
+
+### Member entry and journey transitions
+
+| State | Entry condition or action | Destination and exact copy |
+|---|---|---|
+| New member | Sample account just enrolled | **Explore your support options** with **Start with Marvin** and **Compare support options**. No member or assessment information is inferred. |
+| Existing member | An existing account with no saved discovery | **Your member home**. “Explore care options whenever it’s useful to you.” **Explore care options** opens the existing discovery welcome. |
+| Existing member in care | Fictional member record establishes existing relationships | Same member home. Only a recorded Marvin therapist adds “Your sample account has a current Marvin therapist.” Confirmed external therapy or prescriber details are used in access routing. No assumed clinical finding. |
+| Returning member or saved journey | A confirmed navigation position is available in this tab | **Your member home**. “Your care discovery progress is saved for this demo session.” **Continue where I left off** restores the exact step and confirmed selections. **Start fresh** discards the saved discovery draft and opens welcome. |
+| Active member journey | Tap the top-right **Close care discovery** button | Bottom sheet **Leave care discovery?**. “Save your confirmed progress and return to your member home. Any submitted assessment stays on file in this demo session.” **Keep exploring** or Escape dismisses the sheet without leaving. **Save and exit** returns home. |
+| Draft assessment | Close and save before submission | Resume preserves confirmed responses and the current screen. Unconfirmed radio or checkbox edits are lost. Start fresh drops the unsubmitted draft. |
+| Submitted or pending | Save, resume or start fresh after submission | Pending remains pending. Home shows “Your submitted sample assessment is still pending.” Starting fresh keeps the original submission. A later governed access action can return to pending. It does not resubmit. |
+| Released finding | Save, resume or start fresh after a finding | Home shows “Your sample assessment finding is kept separately from discovery progress.” Starting fresh keeps the original finding and re-review flag. Subsequent governed access uses that record under the existing clinical rules. |
+| Material edits after submission | Change confirmed clinical information | Submitted snapshot remains on file. Pending shows “Your answers have changed since submission. The original submission stays on file, and the updated information will need review.” A response from the simulated reviewer is recorded as the original finding with re-review needed. A released finding is never overwritten by intake edits. |
+| Explicit deferral | **Maybe later** on a pathway | Existing defer/finish page. Member can return, compare or finish for now. Deferral remains distinct from **Save and exit**. |
+| Urgent | Urgent sample flag | Urgent support supersedes account and journey controls. |
+| Presenter selects another account | Confirm an account fixture | The selected account opens independently. Returning to an earlier account restores its state for the current tab. Reload discards all simulated data. |
+
+### Medication interest, assessment and fulfillment
+
+| Step | Exact copy and response IDs | Routing rule |
+|---|---|---|
+| Education | **Explore medication management** and **Learn what to expect**. Marvin program information states that a referral from a Marvin therapist and ongoing Marvin therapy are required. | Pure education. No relationship question, assessment or claim of individual eligibility. Outside providers and prescribers remain valid alternatives. |
+| Intent | **Explore access options** → **What would you like to do about medication?** “Choose the kind of help you want.” `information` **Just learn how medication management works**, `current` **Ask about medication I already take**, `access` **Explore access to medication management**. | Information opens education immediately. Current and access proceed through the existing fictional assessment checkpoint before a simulated handoff. Interest never determines the clinical response. Urgent and clinical review precedence still apply. |
+| Therapy or clinician-review access | **Which therapists are you working with?** “Select all that apply so we can show the right access options.” `marvin` **A Marvin therapist**, `outside` **A therapist outside Marvin**, `current_unsure` **A therapist I can’t identify here**, `none` **No current therapist**, `prefer_not` **I’d rather not say**. | Ask only if therapist context is still needed. `none` and `prefer_not` are exclusive. |
+| Medication access | **Who is part of your care today?** “Select all that apply. This helps us show who you could ask.” Same therapist options, plus `prescriber` **A clinician who prescribes my medication**, `none` **None of these**, and `prefer_not` **I’d rather not say**. | Ask once where needed. Reuse confirmed therapist context for exploring access, or confirm whether there is a prescriber for a current-medication inquiry. A prior sample member record and explicitly confirmed responses can establish multiple roles. Silence or a declined response supplies no new relationship. |
+| Program access handoff | **Get help with a referral**. “Marvin’s program requires a referral from a Marvin therapist and continued Marvin therapy. You can also ask about options outside the program and keep your current care.” | `ask_marvin_therapist` **Ask my Marvin therapist about a referral** appears only for a known Marvin relationship. `ask_current_provider` **Ask my outside therapist about options outside Marvin** appears only for a known outside therapist. `ask_current_prescriber` **Ask my current prescriber about my medication** appears only for a known prescriber. `ask_health_plan` **Ask my health plan about prescribing care** and `ask_marvin_access` **Ask Marvin support how to access the program** are general information inquiries. |
+| Current medication handoff | **Get help with a medication question**. “If you have a prescriber, you can ask them about medication you already take. You can also ask your health plan about prescribing care.” | Simulate an inquiry with the confirmed prescriber, if present, or the health plan. No assumed prescriber or referral request. |
+| Fulfillment | **Simulate this inquiry** | No appointment, referral, recommendation, care transfer, eligibility confirmation or message is created. Outside therapists cannot fulfill the Marvin program’s internal referral. There is no prerequisite to switching therapy to explore external options. |
+
+[Marvin Help Center medication management policy](https://www.marvin.support/article/39-does-marvin-prescribe-medication)
+
+### Local measurement and recovery proposal
+
+`journey_exited` records Save and exit with a saved-progress flag. `action_deferred` records Maybe later. `journey_resumed` restores the draft and `journey_restarted` starts a clean discovery run. `pathway_activated` is recorded on a completed mock handoff. The inspector shows them independently. No event generates actual revenue. The local clock measures elapsed time, including pauses when the journey is resumed within the same tab.
+
+Proposed recovery only. Offer an opt-in with a clear channel and neutral reminder copy such as “You can continue exploring support whenever you’re ready.” Route the signed-in member back to their saved step. Keep clinical content out of messages and separate any care-team communication about an assessment. Suppress reminders after opt-out, restart, completion or an urgent flag. Verify delivery rules with privacy and clinical owners. This prototype stores no preferences for notifications and sends nothing.
 
 ## Post-enrollment decision architecture
 
@@ -16,9 +55,9 @@ This section supersedes earlier routing and measurement notes. Enrollment starts
 | Assessment in progress | Start or resume | Reuse confirmed concerns, day-to-day impact, current support and helpfulness already available. Ask only missing relevant questions. **Check what you’ll submit** shows only committed answers. **Submit sample assessment** sets pending and freezes the submitted snapshot. |
 | Assessment pending | Submit, or return to access while waiting | **Your sample assessment is pending**. “The sample assessment was submitted for simulated clinician review.” **Check simulated review** releases only a supplied result. For unavailable results, stay pending and show “There’s no clinician-reviewed result available in this scenario yet.” **Compare support options** remains available while waiting. |
 | Result available | View the simulated clinician response | **Your sample assessment result**. Show “The selected demo scenario supplies this finding.” Further review reads “Further clinician review to consider psychiatric assessment.” No-follow-up reads “The sample record has no recommendation for additional clinical review.” **Continue to next step** routes to review where indicated or fulfills the already selected pathway. Education stays open. |
-| Re-review needed | Material submitted context is changed after release | **Updated intake needs review**. Show the original result and “A clinician would need to review the updated information. The original sample finding stays as recorded.” Proceed via a simulated review request. A pending submission made stale by edits returns to not started and cannot release. |
+| Re-review needed | Material submitted context is changed after release | **Updated intake needs review**. Show the original result and “A clinician would need to review the updated information. The original sample finding stays as recorded.” Proceed via a simulated review request. The original pending submission remains on file, with edited context marked for separate review. |
 | Access | Assessment result or review action is available | Ask therapy relationship only for therapy, medication-referral or review fulfillment, and only when unknown. Medication question is collected only for medication access. A Marvin relationship changes the access destination, never the educational choice. |
-| Any normal step | Back, changed answer, reset | Back shows prior visits. A changed response drops incompatible later visits. Reset and scenario switches clear intake, submission, result and handoff. Direct navigation never reveals a result. |
+| Any normal step | Back, changed answer, reset | Back shows prior visits. A changed response drops incompatible later visits. Start fresh clears discovery navigation and an unsubmitted draft. Submitted records and findings remain with the fictional account. Direct navigation never reveals a result. |
 
 ### Exact intake questions and purpose
 

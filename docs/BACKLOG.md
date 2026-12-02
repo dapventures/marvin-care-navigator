@@ -1,5 +1,5 @@
 # Backlog
-The post-enrollment flow correction, local inspector and M5 packaging are complete. All other stories remain pending unless noted below.
+The post-enrollment flow, mobile shell and fictional account lifecycle are complete. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
@@ -7,10 +7,11 @@ The post-enrollment flow correction, local inspector and M5 packaging are comple
 | Done through M4 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
 | Done | ONB-02–ONB-09 | Direct comparison shows education immediately. Guided discovery branches on member intent. Optional CBT motivation and the unsure goal shape education. Assessment starts only when a member proceeds to access. |
-| Done | TRI-01–TRI-09 | Seven demo scenarios, explicit assessment lifecycle, pending and re-review handling, clinical and urgent precedence, just-in-time provider context, and optional feedback. |
+| Done | TRI-01–TRI-09 | Fictional account and care scenarios, retained assessment snapshots, clinical and urgent precedence, just-in-time multi-provider context, and optional feedback. |
+| Done | ONB-10 | Member home, save and exit, resume and navigation-only restart. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
 | Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. Browser tests checked pointer and keyboard focus, sheets and the mobile shell at three sizes. |
-| Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to first useful care information, first interaction, assessment submission and simulated activation by scenario. |
+| Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to first useful care information, first interaction, assessment submission and simulated activation by scenario. Lifecycle events distinguish exit, explicit deferral, resume and restart. |
 | Done | DOC-01–DOC-04 | README, spec, prompt diary, production limitations and private Sites release included. |
 
 
@@ -21,6 +22,7 @@ The post-enrollment flow correction, local inspector and M5 packaging are comple
 | FND-03 | Must | README and AGENTS.md maintained |
 | FND-04 | Must | Decision log and actual prompt diary maintained |
 | ONB-01 | Must | Clearly labeled fictional welcome and guide |
+| ONB-10 | Must | Resume confirmed discovery and preserve submitted clinical snapshots on restart |
 | ONB-02 | Must | Select intent from defined options |
 | ONB-03 | Must | Structured answers, no free text |
 | ONB-04 | Must | At least two distinct conditional question paths |

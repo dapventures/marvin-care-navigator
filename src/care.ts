@@ -1,4 +1,4 @@
-import { hasMedication, type Choice, type Question } from './guide.js'
+import { type CareRelationship, type Choice, type Question } from './guide.js'
 
 export const feedbackChoices = [
   { id: 'yes', label: 'Yes' }, { id: 'somewhat', label: 'Somewhat' }, { id: 'not_quite', label: 'Not quite' },
@@ -25,10 +25,10 @@ export const pathways = {
   medication_management: {
     name: 'Medication management', title: 'Explore medication management',
     description: 'A qualified prescriber can assess medication options and discuss follow-up.',
-    access: 'Marvin’s program requires a referral from your Marvin therapist. Confirm coverage and any copay or other costs with your plan.',
+    access: 'Marvin’s program requires a referral from a Marvin therapist. Confirm coverage and any copay or other costs with your plan.',
     commitment: 'Continue Marvin therapy during the program and discuss any prescriber follow-up.',
-    cta: 'Preview referral help', handoffTitle: 'Get help with a referral',
-    handoffIntro: 'Marvin’s medication management program requires a referral from your Marvin therapist and continued therapy with a Marvin therapist. Choose where you’d ask about access.',
+    cta: 'Explore access options', handoffTitle: 'Get help with a referral',
+    handoffIntro: 'Marvin’s program requires a referral from a Marvin therapist and continued Marvin therapy. You can also ask about options outside the program and keep your current care.',
   },
 } as const
 
@@ -42,7 +42,7 @@ export function isPathway(id: string | null | undefined): id is PathwayId {
   return typeof id === 'string' && Object.hasOwn(pathways, id)
 }
 type CareContext = {
-  support?: readonly string[]; currentTherapist?: boolean; provider?: string | null; medication?: string | null
+  support?: readonly string[]; currentTherapist?: boolean; relationships?: readonly CareRelationship[]; medication?: string | null
   preference?: string | null; helpfulness?: string | null; impact?: string | null
 }
 
@@ -58,7 +58,7 @@ const review = {
 }
 
 export function getCareCopy(destination: Destination, context: CareContext) {
-  const marvin = context.provider === 'marvin'
+  const marvin = context.relationships?.includes('marvin')
   if (destination === 're_review') {
     return {
       name: 'Updated intake review', title: 'Ask for a review of your updated intake',
@@ -88,11 +88,18 @@ export function getCareCopy(destination: Destination, context: CareContext) {
         : 'Preview the topic you could bring up with your current therapist.',
     }
   }
+  if (destination === 'medication_management' && context.medication === 'current') {
+    return {
+      ...pathways.medication_management,
+      handoffTitle: 'Get help with a medication question',
+      handoffIntro: 'If you have a prescriber, you can ask them about medication you already take. You can also ask your health plan about prescribing care.',
+    }
+  }
   return pathways[destination]
 }
 
 export function getHandoffChoices(destination: Destination, context: CareContext): readonly Choice[] {
-  const marvin = context.provider === 'marvin'
+  const marvin = context.relationships?.includes('marvin')
   switch (destination) {
     case 'cbt': return [{ id: 'open_resource', label: 'Simulate opening the resource' }]
     case 'therapy':
@@ -112,6 +119,9 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         id: marvin ? 'contact_marvin_therapist' : 'contact_current_therapist',
         label: 'Discuss how my current support is working',
       }]
+      if (marvin && context.relationships?.includes('outside')) {
+        choices.push({ id: 'contact_current_therapist', label: 'Discuss my support with my outside therapist' })
+      }
       choices.push({ id: 'ask_about_therapy_change', label: 'Ask about working with a different therapist' })
       if (context.preference === 'medication_management' ||
           ['discuss', 'access', 'current'].includes(context.medication ?? '')) {
@@ -121,17 +131,19 @@ export function getHandoffChoices(destination: Destination, context: CareContext
     }
     case 'medication_management': {
       const choices: Choice[] = []
-      if (context.medication === 'current' || hasMedication(context.support) && context.medication === undefined) {
+      if (context.relationships?.includes('prescriber')) {
         choices.push({ id: 'ask_current_prescriber', label: 'Ask my current prescriber about my medication' })
       }
-      if (marvin) choices.push({ id: 'ask_marvin_therapist', label: 'Ask my Marvin therapist about a referral' })
-      else if (context.currentTherapist) {
-        choices.push({ id: 'ask_current_provider', label: 'Ask my current therapist about referral options' })
+      if (context.medication !== 'current') {
+        if (marvin) choices.push({ id: 'ask_marvin_therapist', label: 'Ask my Marvin therapist about a referral' })
+        if (context.relationships?.includes('outside')) {
+          choices.push({ id: 'ask_current_provider', label: 'Ask my outside therapist about options outside Marvin' })
+        }
       }
       return [
         ...choices,
-        { id: 'ask_health_plan', label: 'Ask my health plan about referral options' },
-        { id: 'ask_marvin_access', label: 'Ask Marvin support how to access the program' },
+        { id: 'ask_health_plan', label: 'Ask my health plan about prescribing care' },
+        ...(context.medication === 'current' ? [] : [{ id: 'ask_marvin_access', label: 'Ask Marvin support how to access the program' }]),
       ]
     }
   }
@@ -175,9 +187,7 @@ export function learningCopy(destination: Destination, context: CareContext) {
     case 'review': return 'A clinician could discuss the fictional result, hear your preferences, and consider whether to refer you for a psychiatric assessment.'
     case 'existing_therapy': return 'You can bring up what has helped, what feels insufficient, and what you’d like to explore with your therapist.'
     case 'medication_management':
-      return context.medication === 'current' || hasMedication(context.support) && context.medication === undefined
-        ? 'You can bring questions about medication you take to your current prescriber. For Marvin program access, ask about its therapist referral.'
-        : 'For Marvin’s program, ask your Marvin therapist about a referral. Your health plan can help you understand other access options.'
+      return 'Marvin’s program requires a referral from a Marvin therapist and continued Marvin therapy. If you already have a prescriber or an outside therapist, you can keep working with them and ask your health plan about other options.'
     case 'therapy': return 'At a first visit you can discuss what brings you here, your goals, and what you’d like to know about working together.'
     case 'cbt': return 'This preview shows where you could open a self-guided CBT resource.'
   }

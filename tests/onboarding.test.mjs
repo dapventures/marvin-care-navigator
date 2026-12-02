@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { getHandoffChoices } from '../.test-build/care.js'
 import {
   currentVisit, getConfirmedAnswer, getDestination, getIntakeSummary, getSignals, initialFlow, transition,
 } from '../.test-build/onboarding.js'
@@ -13,8 +14,10 @@ const send = (state, ...actions) => actions.reduce((flow, action) => transition(
 const start = (...actions) => send(initialFlow(), ...actions)
 const step = (state) => currentVisit(state).step
 
-function pending(pathway = 'cbt') {
-  return start('explore', pathway, 'proceed', 'start_assessment', multiple('prefer_not'), 'submit_assessment')
+function pending(pathway = 'cbt', intent = 'access', state = initialFlow()) {
+  const entry = send(state, 'explore', pathway, 'proceed')
+  return send(pathway === 'medication_management' ? send(entry, intent) : entry,
+    'start_assessment', multiple('prefer_not'), 'submit_assessment')
 }
 
 function primary() {
@@ -45,7 +48,7 @@ test('direct comparison, each card and learning stay educational until proceedin
     assert.equal(step(learning), 'learn')
     assert.equal(getSignals(learning).readiness, 'need_info')
     assert.deepEqual(learning.assessment, { status: 'not_started' })
-    assert.equal(step(send(learning, 'proceed')), 'assessment_intro')
+    assert.equal(step(send(learning, 'proceed')), pathway === 'medication_management' ? 'medication' : 'assessment_intro')
     assert.equal(send(learning, 'submit_assessment', review('psychiatric_review')), learning)
   }
   assert.equal(step(send(comparison, 'guided')), 'intent')
@@ -60,7 +63,7 @@ test('intent alone selects the educational branch across all five choices', () =
     assert.equal(step(state), question)
     assert.equal(state.assessment.status, 'not_started')
     assert.equal(getSignals(state).intent, intent)
-    assert.equal(getSignals(state).provider, undefined)
+    assert.deepEqual(getSignals(state).relationships, [])
   }
   assert.equal(getDestination(start('guided', 'independent', skip)), 'cbt')
   assert.equal(getSignals(start('guided', 'independent', 'cost')).motivation, 'cost')
@@ -131,20 +134,25 @@ test('material edits flag re-review without changing the original finding or sna
   assert.equal(getSignals(edited).helpfulness, undefined)
   const updated = send(edited, multiple('none'), 'submit_assessment', 'continue')
   assert.equal(getDestination(updated), 're_review')
-  assert.equal(step(send(updated, 'proceed', 'none', 'request_updated_review')), 'complete')
+  assert.equal(step(send(updated, 'proceed', multiple('none'), 'request_updated_review')), 'complete')
 })
 
-test('editing a pending submission invalidates it and requires a fresh submission', () => {
-  const impact = send(primary(), back, back, back, back)
+test('editing pending answers preserves the submitted snapshot and flags any resulting finding for re-review', () => {
+  const original = primary()
+  const impact = send(original, back, back, back, back)
   assert.equal(step(impact), 'impact')
   const revised = send(impact, skip, multiple('none'))
   assert.equal(step(revised), 'assessment_submit')
-  assert.equal(revised.assessment.status, 'in_progress')
+  assert.equal(revised.assessment.status, 'pending')
+  assert.equal(revised.assessment.contextChanged, true)
+  assert.equal(revised.assessment.submitted, original.assessment.submitted)
   assert.equal(send(revised, review('psychiatric_review')), revised)
-  const resubmitted = send(revised, 'submit_assessment')
-  assert.equal(resubmitted.assessment.status, 'pending')
-  assert.equal(resubmitted.assessment.submitted.impact, undefined)
-  assert.deepEqual(resubmitted.assessment.submitted.support, ['none'])
+  const pendingReview = send(revised, 'submit_assessment')
+  assert.equal(step(pendingReview), 'assessment_pending')
+  const result = send(pendingReview, review('psychiatric_review'))
+  assert.equal(result.assessment.status, 're_review_needed')
+  assert.equal(result.assessment.finding, 'psychiatric_review')
+  assert.equal(result.assessment.submitted, original.assessment.submitted)
 })
 
 test('an intent edit clears downstream answers but does not create a clinical record', () => {
@@ -159,27 +167,68 @@ test('providers are asked only at access and change fulfillment without blocking
   const result = send(pending('therapy'), review('reviewed_no_followup'), 'continue')
   assert.equal(step(result), 'therapy_context')
   for (const relationship of ['marvin', 'outside', 'current_unsure']) {
-    const handoff = send(result, relationship)
+    const handoff = send(result, multiple(relationship))
     assert.equal(getDestination(handoff), 'existing_therapy')
     assert.equal(step(send(handoff, 'ask_about_therapy_change')), 'complete')
   }
-  const unknown = send(result, 'prefer_not')
-  assert.equal(getSignals(unknown).provider, undefined)
+  const unknown = send(result, multiple('prefer_not'))
+  assert.deepEqual(getSignals(unknown).relationships, [])
   assert.equal(getDestination(unknown), 'therapy')
   assert.equal(step(send(unknown, 'midweek')), 'complete')
-  const prior = send(primary(), review('psychiatric_review'), 'continue', 'proceed', 'marvin')
+  const prior = send(primary(), review('psychiatric_review'), 'continue', 'proceed', multiple('marvin'))
   assert.equal(step(send(prior, 'request_marvin_review')), 'complete')
   assert.equal(step(send(prior, 'request_review')), 'handoff')
 })
 
-test('medication uses just-in-time context and referral options rather than direct scheduling', () => {
+test('medication information stays educational and does not ask about providers or clinical context', () => {
+  const interest = start('explore', 'medication_management', 'proceed')
+  assert.equal(step(interest), 'medication')
+  assert.equal(interest.assessment.status, 'not_started')
+  const overview = send(interest, 'information')
+  assert.equal(step(overview), 'learn')
+  assert.equal(overview.assessment.status, 'not_started')
+  assert.deepEqual(getSignals(overview).relationships, [])
+})
+
+test('new medication access asks about relationships after review and never assumes a Marvin therapist', () => {
   const access = send(pending('medication_management'), review('reviewed_no_followup'), 'continue')
-  assert.equal(step(access), 'medication')
-  const handoff = send(access, 'current', 'marvin')
-  assert.equal(getDestination(handoff), 'medication_management')
-  assert.equal(send(handoff, 'midweek'), handoff)
+  assert.equal(step(access), 'medication_context')
+  assert.equal(send(access, multiple('none', 'marvin')), access)
+  assert.equal(send(access, multiple('prefer_not', 'outside')), access)
+  const handoff = send(access, multiple('none'))
+  assert.equal(send(handoff, 'midweek', 'ask_marvin_therapist', 'ask_current_prescriber'), handoff)
+  assert.equal(step(send(handoff, 'ask_health_plan')), 'complete')
+  assert.equal(step(send(handoff, 'ask_marvin_access')), 'complete')
+})
+
+test('the recorded outside therapist and prescriber can both be used without switching to Marvin', () => {
+  const baseline = initialFlow(false, ['outside', 'prescriber'])
+  const handoff = send(pending('medication_management', 'access', baseline), review('reviewed_no_followup'), 'continue')
+  assert.equal(step(handoff), 'handoff')
+  assert.deepEqual(getSignals(handoff).relationships, ['outside', 'prescriber'])
+  assert.equal(send(handoff, 'ask_marvin_therapist'), handoff)
+  assert.equal(step(send(handoff, 'ask_current_provider')), 'complete')
   assert.equal(step(send(handoff, 'ask_current_prescriber')), 'complete')
-  assert.equal(step(send(handoff, 'ask_marvin_therapist')), 'complete')
+})
+
+test('multiple reported relationships remain distinct and only a confirmed Marvin therapist offers a Marvin referral', () => {
+  const access = send(pending('medication_management'), review('reviewed_no_followup'), 'continue')
+  const handoff = send(access, multiple('marvin', 'outside', 'prescriber'))
+  const options = getHandoffChoices('medication_management', getSignals(handoff)).map(({ id }) => id)
+  assert.deepEqual(options, ['ask_current_prescriber', 'ask_marvin_therapist', 'ask_current_provider', 'ask_health_plan', 'ask_marvin_access'])
+  const recorded = initialFlow(false, ['marvin'])
+  const known = send(pending('medication_management', 'access', recorded), review('reviewed_no_followup'), 'continue')
+  assert.equal(step(known), 'handoff')
+  assert.equal(step(send(known, 'ask_marvin_therapist')), 'complete')
+})
+
+test('a current medication question does not invent a prescriber or route to a Marvin referral', () => {
+  const access = send(pending('medication_management', 'current', initialFlow(false, ['marvin'])), review('reviewed_no_followup'), 'continue')
+  assert.equal(step(access), 'medication_context')
+  const unknown = send(access, multiple('prefer_not'))
+  assert.equal(send(unknown, 'ask_marvin_therapist', 'ask_current_prescriber'), unknown)
+  const confirmed = send(access, multiple('prescriber'))
+  assert.equal(step(send(confirmed, 'ask_current_prescriber')), 'complete')
 })
 
 test('defer provides resume, comparison and a session exit without activation', () => {
@@ -195,7 +244,7 @@ test('defer provides resume, comparison and a session exit without activation', 
   assert.equal(deferred.assessment.status, 'not_started')
 })
 
-test('urgent override rejects all member actions and reset clears clinical and access state', () => {
+test('urgent override rejects member actions and restart clears discovery without deleting the record', () => {
   const urgent = initialFlow(true)
   assert.equal(step(urgent), 'urgent')
   for (const action of ['explore', 'guided', back, skip, review('psychiatric_review'), { type: 'defer' }]) {
@@ -204,7 +253,10 @@ test('urgent override rejects all member actions and reset clears clinical and a
   assert.equal(step(send(urgent, { type: 'reset' })), 'urgent')
   const complete = send(pending(), review('reviewed_no_followup'), 'continue', 'open_resource')
   assert.equal(getSignals(complete).finalAction, 'open_resource')
-  assert.deepEqual(send(complete, { type: 'reset' }), initialFlow())
+  const fresh = send(complete, { type: 'reset' })
+  assert.equal(step(fresh), 'welcome')
+  assert.equal(fresh.assessment, complete.assessment)
+  assert.equal(getSignals(fresh).finalAction, undefined)
 })
 
 test('required choices, exclusive responses and option actions cannot be bypassed', () => {
@@ -220,11 +272,11 @@ test('required choices, exclusive responses and option actions cannot be bypasse
 })
 
 test('confirmed provider and assessment carry forward when exploring another pathway at handoff', () => {
-  const therapy = send(pending('therapy'), review('reviewed_no_followup'), 'continue', 'marvin')
+  const therapy = send(pending('therapy'), review('reviewed_no_followup'), 'continue', multiple('marvin'))
   const education = send(therapy, 'compare', 'medication_management')
   assert.equal(getDestination(education), 'medication_management')
-  const referral = send(education, 'proceed', 'continue', 'access')
+  const referral = send(education, 'proceed', 'access', 'continue')
   assert.equal(step(referral), 'handoff')
-  assert.equal(getSignals(referral).provider, 'marvin')
+  assert.deepEqual(getSignals(referral).relationships, ['marvin'])
   assert.equal(step(send(referral, 'ask_marvin_therapist')), 'complete')
 })

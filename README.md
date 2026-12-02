@@ -10,7 +10,9 @@ On desktop the demo is framed as an iPhone, with presenter panels beside it. On 
 
 Choose **Compare support options** to see all three pathways immediately, or **Start with Marvin** to try guided discovery. In the default case, the member starts with CBT, sees the care information, then starts and submits a sample assessment. Checking simulated review reveals the fictional psychiatric-review finding. Use **Demo controls** to try the unresolved review, therapist continuity, medication referral and other scenarios.
 
-The **Analytics inspector** shows how many questions appear before a care interaction and the elapsed time to first useful care information, first interaction, assessment submission and simulated pathway activation. Results are per scenario and stay in the current tab. Restart or change scenarios to clear raw events. Reload to clear the event log and scenario summaries.
+The **Analytics inspector** shows how many questions appear before a care interaction and the elapsed time to first useful care information, first interaction, assessment submission and simulated pathway activation. It also separates save and exit, explicit deferral, resume, restart and simulated activation. Fictional accounts and their event logs stay in the current tab and clear on reload.
+
+Use **Close care discovery** to save confirmed progress and return to member home. **Continue where I left off** resumes that step. **Start fresh** clears the navigation draft and keeps submitted sample assessments or findings for the current tab. Demo controls include existing account, returning member and established care scenarios.
 
 ## Run locally
 
@@ -33,8 +35,8 @@ GitHub is the canonical source. A Sites release builds `dist/` from the GitHub r
 ## Documentation
 
 - [Product brief](docs/PRODUCT_BRIEF.md)
-- [Final flow and measurements](docs/FLOW_SPEC.md#post-enrollment-decision-architecture)
-- [Mobile shell test evidence](docs/TEST_PLAN.md#mobile-shell-visual-and-functional-checks)
+- [Account lifecycle and medication access](docs/FLOW_SPEC.md#account-lifecycle-and-medication-access)
+- [Test evidence](docs/TEST_PLAN.md#account-lifecycle-and-medication-access-checks)
 - [Production limitations](docs/PRODUCTION_LIMITATIONS.md)
 - [Actual prompt diary](docs/PROMPT_DIARY.md)
 - [Build plan](docs/BUILD_PLAN.md) · [Backlog](docs/BACKLOG.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Decision log](docs/DECISIONS.md)

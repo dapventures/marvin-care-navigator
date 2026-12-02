@@ -8,11 +8,11 @@ export function ScreenActions({ children }: { children: ReactNode }) {
   return target ? createPortal(children, target) : null
 }
 
-export function MobileShell({ children, presenter, onBack, onReset }: {
+export function MobileShell({ children, presenter, onBack, onSaveExit }: {
   children: ReactNode
   presenter: ReactNode
   onBack?: () => void
-  onReset?: () => void
+  onSaveExit?: () => void
 }) {
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
   const [presenting, setPresenting] = useState(false)
@@ -52,7 +52,12 @@ export function MobileShell({ children, presenter, onBack, onReset }: {
               <span className="wordmark-icon" aria-hidden="true">✦</span>
               Marvin
             </div>
-            {onReset && <button className="nav-control nav-reset" onClick={onReset}>Start over</button>}
+            {onSaveExit && (
+              <ContextSheet title="Leave care discovery?" closeControl>
+                <p>Save your confirmed progress and return to your member home. Any submitted assessment stays on file in this demo session.</p>
+                <button className="button primary sheet-action" onClick={onSaveExit}>Save and exit</button>
+              </ContextSheet>
+            )}
           </header>
           <ActionsTarget.Provider value={actions}>
             {children}
@@ -84,7 +89,7 @@ export function MobileShell({ children, presenter, onBack, onReset }: {
   )
 }
 
-export function ContextSheet({ title, children }: { title: string; children: ReactNode }) {
+export function ContextSheet({ title, children, closeControl = false }: { title: string; children: ReactNode; closeControl?: boolean }) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -101,15 +106,20 @@ export function ContextSheet({ title, children }: { title: string; children: Rea
   }
 
   return (
-    <div className="context-row">
-      <button className="context-trigger" onClick={open} aria-haspopup="dialog">
-        <span>{title}</span><i className="row-chevron" aria-hidden="true" />
-      </button>
+    <div className={closeControl ? 'nav-close' : 'context-row'}>
+      {closeControl
+        ? <button className="nav-control" onClick={open} aria-haspopup="dialog" aria-label="Close care discovery">
+            <i className="close-icon" aria-hidden="true" />
+          </button>
+        : <button className="context-trigger" onClick={open} aria-haspopup="dialog">
+            <span>{title}</span><i className="row-chevron" aria-hidden="true" />
+          </button>}
+
       <dialog className="context-sheet" ref={dialog} aria-labelledby={id}>
         <div className="sheet-grabber" aria-hidden="true" />
         <div className="sheet-header">
           <h2 id={id}>{title}</h2>
-          <form method="dialog"><button className="nav-control" autoFocus>Done</button></form>
+          <form method="dialog"><button className="nav-control" autoFocus>{closeControl ? 'Keep exploring' : 'Done'}</button></form>
         </div>
         <div className="sheet-content">{children}</div>
       </dialog>

@@ -147,3 +147,16 @@ Recorded 2026-12-02. Browser checks used viewport emulation against the producti
 | Handoffs and completion | Completed independent CBT, simulated therapy booking, medication referral, existing Marvin therapist review and updated review. Confirmed navigation and reset within the shared shell. |
 | Sheets, focus and presenter | Confirmed keyboard-visible heading focus, focus inside a contextual sheet, Escape dismissal with focus restoration, and Done dismissal. Opened both presenter surfaces and confirmed mobile scenario changes returned to a fixed member viewport. The separate inspector retained its timing and revenue readouts. No browser console errors in the final desktop check. |
 | Build | All 23 automated journey tests and the production build passed. |
+
+## Account lifecycle and medication access checks
+
+Recorded 2026-12-02. Browser walkthroughs used the 390 × 844 mobile viewport against the production build.
+
+| Coverage | Evidence |
+|---|---|
+| New and returning | Browser opened new-member discovery, dismissed the close sheet with Keep exploring, then saved and resumed at the same question. An unconfirmed choice was discarded. The returning fixture resumed its seeded confirmed intent. |
+| Pending and released | Browser submitted the sample assessment, saved, saw the pending status on member home and used Start fresh. Re-entering governed access restored pending and checking simulated review revealed the original fixture finding. Tests covered unchanged submitted snapshots, re-review after edits, restart after findings, and isolated fictional accounts. |
+| Outside therapy and prescriber | Browser entered from member home, opened medication education without assessment or provider questions, and then completed the simulated outside-therapist inquiry. The access handoff offered the known outside therapist and prescriber and omitted the Marvin referral. |
+| Existing Marvin and undisclosed care | Browser entered a recorded Marvin member account and completed the simulated therapist referral inquiry. A separate existing-account case showed the multi-select question only after assessment. Outside therapy and a prescriber could be selected together and resumed on the access screen. Tests covered no provider, current medication, multiple provider types and exclusive responses. |
+| Lifecycle analytics and shell | Browser confirmed the close sheet was aligned to the mobile screen and had focus. The inspector showed exit, explicit deferral, resume, restart, simulated activation and actual revenue. Automated tests checked separate event counts, elapsed time and zero revenue. No browser console errors. |
+| Build and regressions | All 31 automated tests and the production build passed. Tests include the existing urgent override and approved assessment gates. |

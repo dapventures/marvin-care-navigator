@@ -10,7 +10,7 @@ export function AnalyticsInspector({ demo }: { demo: DemoState }) {
     <details className="demo-controls analytics-inspector">
       <summary>Analytics inspector</summary>
       <div className="analytics-panel">
-        <p>Events stay in this browser tab. Starting over or changing the demo case clears the previous run.</p>
+        <p>Events stay in this browser tab. Changing the demo account opens its own event log. Start fresh keeps lifecycle events visible and begins a new journey.</p>
         <p className="analytics-session">Run {demo.sessionId}</p>
         <dl className="analytics-counts">
           {Object.entries(categoryLabels).map(([key, label]) => (
@@ -20,6 +20,15 @@ export function AnalyticsInspector({ demo }: { demo: DemoState }) {
             </div>
           ))}
           <div><dt>Actual revenue events</dt><dd>0</dd></div>
+        </dl>
+        <h2>Journey actions</h2>
+        <dl className="analytics-counts">
+          {([
+            ['journey_exited', 'Save and exit'], ['action_deferred', 'Explicit deferral'], ['journey_resumed', 'Resume'],
+            ['journey_restarted', 'Start fresh'], ['pathway_activated', 'Simulated pathway activation'],
+          ] as const).map(([key, label]) => (
+            <div key={key}><dt>{label}</dt><dd>{demo.events.filter(({ name }) => name === key).length}</dd></div>
+          ))}
         </dl>
         <h2>By scenario</h2>
         <p>Latest run per scenario in this tab. Question count stops at the first care interaction. Only standalone questions count.</p>

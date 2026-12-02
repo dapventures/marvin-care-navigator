@@ -4,7 +4,7 @@ import {
 } from './care.js'
 import {
   entryChoices, hasActiveSupport, hasTherapist, questions,
-  type Answer, type AssessmentFinding, type IntakeStep, type Question,
+  type Answer, type AssessmentFinding, type CareRelationship, type IntakeStep, type Question,
 } from './guide.js'
 
 const clinicalSteps = ['concerns', 'impact', 'support', 'helpfulness'] as const
@@ -12,7 +12,7 @@ type ClinicalStep = typeof clinicalSteps[number]
 type ClinicalContext = Partial<Record<ClinicalStep, Answer>>
 export type Assessment =
   | { status: 'not_started' | 'in_progress' }
-  | { status: 'pending'; submitted: ClinicalContext; checked: boolean }
+  | { status: 'pending'; submitted: ClinicalContext; checked: boolean; contextChanged?: boolean }
   | { status: 'result_available' | 're_review_needed'; submitted: ClinicalContext; finding: AssessmentFinding }
 
 type Step = 'welcome' | IntakeStep | 'comparison' | 'options' | 'learn' | 'assessment_intro' |
@@ -26,7 +26,7 @@ type Visit = {
   feedback?: Feedback
   barrier?: string
 }
-export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment }
+export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment; recordedRelationships: readonly CareRelationship[] }
 export type FlowAction =
   | { type: 'answer'; choice: string }
   | { type: 'multiple'; choices: readonly string[] }
@@ -38,9 +38,9 @@ export type FlowAction =
   | { type: 'back' }
   | { type: 'reset' }
 
-export function initialFlow(urgent = false): FlowState {
+export function initialFlow(urgent = false, recordedRelationships: readonly CareRelationship[] = []): FlowState {
   const step = urgent ? 'urgent' : 'welcome'
-  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' } }
+  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' }, recordedRelationships }
 }
 
 export function currentVisit(state: FlowState) {
@@ -87,7 +87,7 @@ export function getIntakeSummary(state: FlowState, steps: readonly IntakeStep[] 
   const labels: Record<IntakeStep, string> = {
     intent: 'Starting point', motivation: 'Self-guided support', goal: 'What you hope to get',
     concerns: 'Concerns', impact: 'Daily-life impact', support: 'Current support', helpfulness: 'How support is working',
-    therapy_context: 'Current therapist', medication: 'Medication questions',
+    therapy_context: 'Current therapists', medication_context: 'Current care team', medication: 'Medication questions',
   }
   return steps.flatMap((step) => {
     const answer = reported(priorAnswer(state, step))
@@ -103,11 +103,21 @@ function reviewDestination(state: FlowState): Destination | undefined {
   if (assessment.status === 'result_available' && assessment.finding === 'psychiatric_review') return 'review'
 }
 
+export function getRelationships(state: FlowState): readonly CareRelationship[] {
+  const latest = priorVisit(state, ({ step }) => step === 'therapy_context' || step === 'medication_context')
+  const reportedTherapists = Array.isArray(latest?.answer) ? latest.answer : []
+  const reportedPrescriber = answerIds(state, 'medication_context')?.includes('prescriber')
+  return (['marvin', 'outside', 'prescriber', 'current_unsure'] as const).filter((id) =>
+    state.recordedRelationships.includes(id) || (id === 'prescriber' ? reportedPrescriber : reportedTherapists.includes(id)))
+}
+
 export function getSignals(state: FlowState) {
   const visit = currentVisit(state)
   const support = answerIds(state, 'support')
-  const relationship = answerId(state, 'therapy_context')
-  const provider = relationship === 'prefer_not' ? undefined : relationship
+  const relationships = getRelationships(state)
+  const latest = priorVisit(state, ({ step }) => step === 'therapy_context' || step === 'medication_context')
+  const currentTherapist = relationships.some((id) => id !== 'prescriber') ||
+    (!(Array.isArray(latest?.answer) && latest.answer.includes('none')) && hasTherapist(support))
   const readiness = visit.step === 'deferred' || visit.step === 'finished' ? 'browsing'
     : visit.step === 'learn' ? 'need_info'
       : ['assessment_intro', 'assessment_submit', 'assessment_pending', 'assessment_result', 'handoff', 'complete'].includes(visit.step)
@@ -117,8 +127,7 @@ export function getSignals(state: FlowState) {
   return {
     intent: answerId(state, 'intent'), motivation: answerId(state, 'motivation'), goal: answerId(state, 'goal'),
     concerns: reported(priorAnswer(state, 'concerns')), impact: answerId(state, 'impact'), support,
-    helpfulness: answerId(state, 'helpfulness'), provider,
-    currentTherapist: provider !== 'none' && (hasTherapist(support) || ['marvin', 'outside', 'current_unsure'].includes(provider ?? '')),
+    helpfulness: answerId(state, 'helpfulness'), relationships, currentTherapist,
     medication: answerId(state, 'medication'), preference, readiness, barrier: visit.barrier,
     finalAction: visit.step === 'complete' ? answerId(state, 'handoff') : undefined,
   } as const
@@ -168,15 +177,25 @@ function nextAssessmentQuestion(state: FlowState, pathway: PathwayId): Visit {
 }
 
 function accessStep(state: FlowState, pathway: PathwayId, reviewing: boolean): Visit {
-  const needsProvider = reviewing || pathway === 'therapy' || pathway === 'medication_management'
-  const step = !reviewing && pathway === 'medication_management' && priorAnswer(state, 'medication') === undefined
-    ? 'medication'
-    : needsProvider && priorAnswer(state, 'therapy_context') === undefined ? 'therapy_context' : 'handoff'
+  const relationships = getRelationships(state)
+  let step: Step = 'handoff'
+  if (!reviewing && pathway === 'medication_management') {
+    const currentMedication = answerId(state, 'medication') === 'current'
+    const confirmed = currentMedication ? relationships.includes('prescriber')
+      : relationships.some((id) => id !== 'prescriber') || priorAnswer(state, 'therapy_context') !== undefined
+    if (!confirmed && priorAnswer(state, 'medication_context') === undefined) step = 'medication_context'
+  } else if ((reviewing || pathway === 'therapy') && !relationships.some((id) => id !== 'prescriber') &&
+      priorAnswer(state, 'therapy_context') === undefined && priorAnswer(state, 'medication_context') === undefined) {
+    step = 'therapy_context'
+  }
   return { step, pathway, reviewing }
 }
 
 function proceed(state: FlowState, pathway: PathwayId, reviewing = false): Visit {
   if (reviewing && reviewDestination(state)) return accessStep(state, pathway, true)
+  if (pathway === 'medication_management' && !['current', 'access'].includes(answerId(state, 'medication') ?? '')) {
+    return { step: 'medication', pathway }
+  }
   switch (state.assessment.status) {
     case 'pending': return { step: 'assessment_pending', pathway }
     case 'result_available':
@@ -212,12 +231,15 @@ function answerQuestion(state: FlowState, answer: Answer) {
     nextState = {
       ...state,
       assessment: assessment.status === 'pending'
-        ? { status: pathway ? 'in_progress' : 'not_started' }
+        ? { ...assessment, contextChanged: true }
         : { ...assessment, status: 're_review_needed' },
     }
   }
   if (!pathway) return move(nextState, answer, { step: 'goal' })
-  const next = step === 'therapy_context' || step === 'medication'
+  if (step === 'medication') {
+    return move(state, answer, id === 'information' ? { step: 'learn', pathway } : proceed(answered, pathway))
+  }
+  const next = step === 'therapy_context' || step === 'medication_context'
     ? accessStep(answered, pathway, Boolean(reviewing))
     : nextAssessmentQuestion(answered, pathway)
   return move(nextState, answer, next)
@@ -251,13 +273,16 @@ function assessmentAction(state: FlowState, choice: string, pathway: PathwayId) 
 export function transition(state: FlowState, action: FlowAction): FlowState {
   const visit = currentVisit(state)
   const { step, pathway, reviewing } = visit
-  if (action.type === 'reset') return initialFlow(step === 'urgent')
+  if (action.type === 'reset') {
+    const fresh = initialFlow(step === 'urgent', state.recordedRelationships)
+    return 'submitted' in state.assessment ? { ...fresh, assessment: state.assessment } : fresh
+  }
   if (step === 'urgent') return state
   if (action.type === 'assessment_review_response') {
     const assessment = state.assessment
     if (step !== 'assessment_pending' || !pathway || assessment.status !== 'pending') return state
     return action.finding
-      ? move({ ...state, assessment: { status: 'result_available', submitted: assessment.submitted, finding: action.finding } },
+      ? move({ ...state, assessment: { status: assessment.contextChanged ? 're_review_needed' : 'result_available', submitted: assessment.submitted, finding: action.finding } },
           'check_assessment', { step: 'assessment_result', pathway })
       : assessment.checked ? state : { ...state, assessment: { ...assessment, checked: true } }
   }
