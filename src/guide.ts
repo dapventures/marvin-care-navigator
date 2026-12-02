@@ -103,6 +103,15 @@ export const questions = {
       choice('access', 'Explore access to medication management'),
     ],
   },
+  support_need: {
+    section: 'Your goal', title: 'What would help you next?',
+    prompt: '',
+    choices: [
+      choice('additional', 'I need more support than self-guided tools alone'),
+      choice('compare', 'Compare my support options'),
+      choice('resource', 'Try a self-guided resource for now'),
+    ],
+  },
   motivation: {
     section: 'Your next step', title: 'What appeals to you about self-guided support?',
     prompt: '', optional: true,

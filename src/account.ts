@@ -10,8 +10,8 @@ export type AccountSession = {
   flow: FlowState
 }
 
-export function initialAccount(kind: MemberKind = 'new', recordedRelationships?: readonly CareRelationship[], urgent = false, reviewBeforeCbt = false): AccountSession {
-  let flow = initialFlow(urgent, recordedRelationships, reviewBeforeCbt)
+export function initialAccount(kind: MemberKind = 'new', recordedRelationships?: readonly CareRelationship[], urgent = false): AccountSession {
+  let flow = initialFlow(urgent, recordedRelationships)
   if (kind === 'returning' && !urgent) {
     flow = transition(flow, { type: 'answer', choice: 'guided' })
     flow = transition(flow, { type: 'answer', choice: 'independent' })

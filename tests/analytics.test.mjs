@@ -27,11 +27,11 @@ test('direct comparison logs immediate useful information with no clinical event
 
 test('useful care information, first interaction, submission and activation have distinct times', () => {
   const demo = run(initialDemo('test'), [
-    'guided', 'independent', 'time', 'learn', 'proceed', 'start_assessment', decline,
+    'guided', 'independent', 'time', 'learn', 'more_support', 'additional', 'start_assessment', decline,
     'submit_assessment', 'check_assessment', 'continue', 'proceed', multiple('none'), 'request_review',
   ])
   assert.deepEqual(demo.metrics.review, {
-    questions: 2, usefulCareInfoMs: 2000, firstInteractionMs: 3000, assessmentCompletedMs: 7000, pathwayActivationMs: 12000,
+    questions: 2, usefulCareInfoMs: 2000, firstInteractionMs: 3000, assessmentCompletedMs: 8000, pathwayActivationMs: 13000,
   })
   assert.equal(demo.events.find(({ name }) => name === 'assessment_submitted').scope, 'demo')
   assert.equal(demo.events.find(({ name }) => name === 'screening_result_viewed').scope, 'demo')
@@ -82,7 +82,7 @@ test('therapy scheduling, existing care, referral and clinical review retain act
     { fixture: 'review', pathway: 'cbt', actions: ['proceed', multiple('none'), 'request_review'], category: 'clinical_review' },
   ]) {
     const demo = run(enter(choose(fixture)), [
-      'explore', pathway, 'proceed', ...(pathway === 'medication_management' ? ['access'] : []), 'start_assessment', decline, 'submit_assessment', 'check_assessment', 'continue', ...actions,
+      'explore', pathway, ...(pathway === 'cbt' ? ['more_support', 'additional'] : ['proceed']), ...(pathway === 'medication_management' ? ['access'] : []), 'start_assessment', decline, 'submit_assessment', 'check_assessment', 'continue', ...actions,
     ])
     assert.equal(demo.events.find(({ phase }) => phase === 'completed')?.category, category)
   }
@@ -122,7 +122,7 @@ test('save and exit and resume keep confirmed selections separate from assessmen
 })
 
 test('start fresh preserves pending and released clinical snapshots and drops unsubmitted drafts', () => {
-  const actions = ['explore', 'cbt', 'proceed', 'start_assessment', decline, 'submit_assessment']
+  const actions = ['explore', 'cbt', 'more_support', 'additional', 'start_assessment', decline, 'submit_assessment']
   for (const selection of [actions, [...actions, 'check_assessment']]) {
     const original = run(initialDemo('test'), selection)
     const saved = dispatch(original, account('save_exit'), 9)
@@ -132,16 +132,16 @@ test('start fresh preserves pending and released clinical snapshots and drops un
     assert.equal(fresh.flow.assessment, original.flow.assessment)
     assert.equal(currentVisit(fresh.flow).step, 'welcome')
     assert.equal(dispatch(fresh, 'check_assessment', 11), fresh)
-    const accessed = run(fresh, ['explore', 'cbt', 'proceed'])
+    const accessed = run(fresh, ['explore', 'cbt', 'more_support', 'additional'])
     assert.equal(currentVisit(accessed.flow).step, original.flow.assessment.status === 'pending' ? 'assessment_pending' : 'assessment_result')
     assert.equal(names(fresh).at(-1), 'journey_restarted')
   }
-  const draft = run(initialDemo('test'), ['explore', 'cbt', 'proceed', 'start_assessment', account('save_exit'), account('restart')])
+  const draft = run(initialDemo('test'), ['explore', 'cbt', 'more_support', 'additional', 'start_assessment', account('save_exit'), account('restart')])
   assert.equal(draft.flow.assessment.status, 'not_started')
 })
 
 test('scenario switching keeps each fictional submission isolated and preserves urgent precedence', () => {
-  const pending = run(initialDemo('test'), ['explore', 'cbt', 'proceed', 'start_assessment', decline, 'submit_assessment'])
+  const pending = run(initialDemo('test'), ['explore', 'cbt', 'more_support', 'additional', 'start_assessment', decline, 'submit_assessment'])
   const urgent = dispatch(pending, { type: 'fixture', fixture: 'urgent' }, 10)
   assert.deepEqual(names(urgent), ['demo_fixture_changed', 'safety_override'])
   assert.equal(dispatch(urgent, 'explore', 11), urgent)
@@ -163,4 +163,12 @@ test('analytics separates deferral, exit, resume, restart and completed activati
   ]) assert.equal(names(demo).filter((event) => event === name).length, count)
   assert.equal(demo.metrics.independent.pathwayActivationMs, 3000)
   assert.equal(names(demo).some((event) => event.includes('revenue')), false)
+})
+
+
+test('selecting the primary psychiatric-review fixture does not gate ordinary CBT', () => {
+  const demo = run(initialDemo('test'), ['guided', 'independent', 'independence', 'proceed', 'open_resource'])
+  assert.equal(currentVisit(demo.flow).step, 'complete')
+  assert.equal(demo.flow.assessment.status, 'not_started')
+  assert.equal(names(demo).includes('assessment_submitted'), false)
 })

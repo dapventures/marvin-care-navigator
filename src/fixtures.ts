@@ -5,21 +5,20 @@ type Fixture = {
   entry?: 'existing' | 'returning' | 'in_care'
   recordedRelationships?: readonly CareRelationship[]
   urgent?: boolean
-  reviewBeforeCbt?: boolean
   finding?: AssessmentFinding
   answers: Partial<Record<IntakeStep, Answer>>
 }
 
 export const fixtures = {
   review: {
-    label: 'New member · CBT interest and psychiatric review', finding: 'psychiatric_review', reviewBeforeCbt: true,
+    label: 'New member · CBT interest and psychiatric review', finding: 'psychiatric_review',
     answers: {
       intent: 'independent', motivation: 'independence', concerns: ['work_stress', 'anxiety'],
       impact: 'substantial', support: ['cbt'], helpfulness: 'insufficient', therapy_context: ['none'],
     },
   },
   review_existing: {
-    label: 'Existing Marvin therapist · psychiatric review', entry: 'in_care', recordedRelationships: ['marvin'], finding: 'psychiatric_review', reviewBeforeCbt: true,
+    label: 'Existing Marvin therapist · psychiatric review', entry: 'in_care', recordedRelationships: ['marvin'], finding: 'psychiatric_review',
     answers: {
       intent: 'independent', motivation: 'complementary', concerns: ['work_stress', 'anxiety'],
       impact: 'substantial', support: ['therapy'], helpfulness: 'insufficient',

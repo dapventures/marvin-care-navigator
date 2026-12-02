@@ -1,5 +1,5 @@
 # Backlog
-The post-enrollment flow, mobile shell and fictional account lifecycle are complete. All other stories remain pending unless noted below.
+The post-enrollment flow, mobile shell, fictional account lifecycle and member-led CBT escalation are complete. Feature development is frozen. Open items are historical or would require a separately scoped production project.
 
 | Status | Stories | Evidence |
 |---|---|---|

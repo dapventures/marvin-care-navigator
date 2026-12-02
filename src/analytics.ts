@@ -63,8 +63,8 @@ export type DemoCommand = Exclude<FlowAction, { type: 'assessment_review_respons
 export type DemoAction = { action: DemoCommand; at: string; nextSessionId?: string }
 
 function accountForFixture(fixture: FixtureId) {
-  const { entry, recordedRelationships, urgent, reviewBeforeCbt } = getFixture(fixture)
-  return initialAccount(entry, recordedRelationships, urgent, reviewBeforeCbt)
+  const { entry, recordedRelationships, urgent } = getFixture(fixture)
+  return initialAccount(entry, recordedRelationships, urgent)
 }
 
 export function initialDemo(sessionId: string): DemoState {

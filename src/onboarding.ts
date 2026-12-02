@@ -26,7 +26,7 @@ type Visit = {
   feedback?: Feedback
   barrier?: string
 }
-export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment; reviewBeforeCbt: boolean; recordedRelationships: readonly CareRelationship[] }
+export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment; recordedRelationships: readonly CareRelationship[] }
 export type FlowAction =
   | { type: 'answer'; choice: string }
   | { type: 'multiple'; choices: readonly string[] }
@@ -38,9 +38,9 @@ export type FlowAction =
   | { type: 'back' }
   | { type: 'reset' }
 
-export function initialFlow(urgent = false, recordedRelationships: readonly CareRelationship[] = [], reviewBeforeCbt = false): FlowState {
+export function initialFlow(urgent = false, recordedRelationships: readonly CareRelationship[] = []): FlowState {
   const step = urgent ? 'urgent' : 'welcome'
-  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' }, recordedRelationships, reviewBeforeCbt }
+  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' }, recordedRelationships }
 }
 
 export function currentVisit(state: FlowState) {
@@ -85,7 +85,7 @@ function clinicalContext(state: FlowState): ClinicalContext {
 
 export function getIntakeSummary(state: FlowState, steps: readonly IntakeStep[] = clinicalSteps) {
   const labels: Record<IntakeStep, string> = {
-    intent: 'Starting point', motivation: 'Self-guided support', goal: 'What you hope to get',
+    intent: 'Starting point', motivation: 'Self-guided support', goal: 'What you hope to get', support_need: 'Additional support',
     concerns: 'Concerns', impact: 'Daily-life impact', support: 'Current support', helpfulness: 'How support is working',
     therapy_context: 'Current therapists', medication_context: 'Current care team', medication: 'Medication questions',
   }
@@ -192,7 +192,7 @@ function accessStep(state: FlowState, pathway: PathwayId, reviewing: boolean): V
 }
 
 function requiresAssessment(state: FlowState, pathway: PathwayId) {
-  return pathway !== 'cbt' || state.reviewBeforeCbt || Boolean(reviewDestination(state))
+  return pathway !== 'cbt' || Boolean(reviewDestination(state))
 }
 
 function proceed(state: FlowState, pathway: PathwayId, reviewing = false): Visit {
@@ -201,6 +201,10 @@ function proceed(state: FlowState, pathway: PathwayId, reviewing = false): Visit
   if (pathway === 'medication_management' && !['current', 'access'].includes(answerId(state, 'medication') ?? '')) {
     return { step: 'medication', pathway }
   }
+  return assessmentStep(state, pathway)
+}
+
+function assessmentStep(state: FlowState, pathway: PathwayId): Visit {
   switch (state.assessment.status) {
     case 'pending': return { step: 'assessment_pending', pathway }
     case 'result_available':
@@ -225,6 +229,11 @@ function answerQuestion(state: FlowState, answer: Answer) {
   if (step === 'goal') {
     if (id === 'resource' || id === 'talk') return move(state, answer, { step: 'options', pathway: id === 'resource' ? 'cbt' : 'therapy' })
     return move(state, answer, { step: 'comparison' })
+  }
+  if (step === 'support_need') {
+    const next = id === 'additional' ? assessmentStep(state, 'cbt')
+      : id === 'resource' ? proceed(state, 'cbt') : { step: 'comparison' } as const
+    return move(state, answer, next)
   }
   // Commit first so routing can reuse answers from the active history, including the current response.
   const answered = move(state, answer, { step })
@@ -258,18 +267,19 @@ function assessmentAction(state: FlowState, choice: string, pathway: PathwayId) 
   }
   if (step === 'assessment_intro' && choice === 'start_assessment') {
     if (assessment.status !== 'not_started' && assessment.status !== 'in_progress') {
-      return move(state, choice, proceed(state, pathway))
+      return move(state, choice, assessmentStep(state, pathway))
     }
     return move({ ...state, assessment: { status: 'in_progress' } }, choice, nextAssessmentQuestion(state, pathway))
   }
   if (step === 'assessment_submit' && choice === 'submit_assessment') {
-    if (assessment.status !== 'in_progress') return move(state, choice, proceed(state, pathway))
+    if (assessment.status !== 'in_progress') return move(state, choice, assessmentStep(state, pathway))
     return move({ ...state, assessment: { status: 'pending', submitted: clinicalContext(state), checked: false } },
       choice, { step: 'assessment_pending', pathway })
   }
   if (step === 'assessment_result' && choice === 'continue') {
     if (assessment.status !== 'result_available' && assessment.status !== 're_review_needed') return state
-    const next = reviewDestination(state) ? { step: 'options', pathway, reviewing: true } as const : accessStep(state, pathway, false)
+    const next = reviewDestination(state) ? { step: 'options', pathway, reviewing: true } as const
+      : pathway === 'cbt' ? { step: 'comparison' } as const : accessStep(state, pathway, false)
     return move(state, choice, next)
   }
   return state
@@ -279,7 +289,7 @@ export function transition(state: FlowState, action: FlowAction): FlowState {
   const visit = currentVisit(state)
   const { step, pathway, reviewing } = visit
   if (action.type === 'reset') {
-    const fresh = initialFlow(step === 'urgent', state.recordedRelationships, state.reviewBeforeCbt)
+    const fresh = initialFlow(step === 'urgent', state.recordedRelationships)
     return 'submitted' in state.assessment ? { ...fresh, assessment: state.assessment } : fresh
   }
   if (step === 'urgent') return state
@@ -339,6 +349,9 @@ export function transition(state: FlowState, action: FlowAction): FlowState {
   if (!pathway) return state
   if ((step === 'options' || step === 'learn' || step === 'deferred' || step === 'handoff') && choice === 'compare') {
     return move(state, choice, { step: 'comparison' })
+  }
+  if ((step === 'options' || step === 'learn') && pathway === 'cbt' && !reviewing && choice === 'more_support') {
+    return move(state, choice, { step: 'support_need' })
   }
   if (step === 'options' && choice === 'learn') return move(state, choice, { step: 'learn', pathway, reviewing })
   if ((step === 'options' || step === 'learn') && choice === 'proceed') return move(state, choice, proceed(state, pathway, reviewing))

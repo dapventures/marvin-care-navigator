@@ -239,3 +239,21 @@ The size columns show `scrollHeight − clientHeight` in CSS pixels. **Cards** c
 | Ordinary CBT handoff | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 26 | 0 / 0 |
 | Ordinary CBT completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
 | Urgent support | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 | 0 / 0 |
+
+## Prototype freeze checks
+
+Recorded 2026-12-02. All 36 regression tests and the production build passed. In the production build at 390 × 844, the default fixture opened and completed the ordinary CBT preview without assessment. A second run confirmed that **Explore more support** started with no answer selected. The member explicitly requested more support, entered and submitted fictional context, saved and resumed while pending, checked simulated review and completed the psychiatric-review handoff. The inspector recorded the additional-support action, response, submission, finding and completed handoff separately. The browser reported no console errors.
+
+Re-ran the [viewport audit](#screen-by-screen-viewport-audit) with 70 reachable variants and 420 measurements. All 70 fit without vertical overflow at each of the four standard sizes. All response cards and primary actions fit at those sizes. At 320 × 568, 12 variants used vertical scroll. At 390 × 844 with 200% text, 64 did. Tray actions remained visible throughout. There was no horizontal overflow or measured response, action or context target under 44 px.
+
+The table shows vertical overflow in CSS pixels for new or directly affected variants. The previous section preserves the earlier measurements.
+
+| Screen | 390 × 844 | 375 × 667 | 393 × 852 | 430 × 932 | 320 × 568 | 390 × 844 at 200% |
+|---|---:|---:|---:|---:|---:|---:|
+| CBT overview | 0 | 0 | 0 | 0 | 0 | 278 |
+| CBT education | 0 | 0 | 0 | 0 | 0 | 275 |
+| Additional support choice | 0 | 0 | 0 | 0 | 0 | 232 |
+| Resume at additional support choice | 0 | 0 | 0 | 0 | 0 | 232 |
+| Compare from the support choice | 0 | 0 | 0 | 0 | 13 | 706 |
+| Direct CBT in the primary fixture | 0 | 0 | 0 | 0 | 0 | 26 |
+| Assessment introduction | 0 | 0 | 0 | 0 | 0 | 4 |

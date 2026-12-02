@@ -283,6 +283,13 @@ h1 { margin: 0; font: 400 1.75rem / 1.1 var(--serif); letter-spacing: -.035em; t
 .intake-details dt { color: var(--muted); font-weight: 650; }
 .intake-details dd { margin: 0; }
 
+.more-support {
+  width: 100%;
+  padding: .55rem .7rem;
+  border-color: var(--line);
+  background: var(--white);
+  text-align: left;
+}
 .context-row { margin-top: .375rem; }
 .context-trigger {
   display: flex;

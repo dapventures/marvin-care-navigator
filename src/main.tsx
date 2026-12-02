@@ -183,6 +183,15 @@ function OptionalProfile({ question, value, dispatch }: {
   )
 }
 
+function MoreSupport({ onChoose }: { onChoose: () => void }) {
+  return (
+    <button className="button quiet more-support" onClick={onChoose}>
+      <span className="choice-label">Explore more support</span>
+      <span className="choice-detail">Unsure if self-guided CBT is enough?</span>
+    </button>
+  )
+}
+
 function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   destination: Destination
   signals: Signals
@@ -201,10 +210,11 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
     <>
       <StepHeading title={pathway.title} heading={heading} />
       <p className="intro">{pathway.description}</p>
-      {clinical && signals.preference === 'cbt' && <p className="intro">You came here looking for self-guided CBT.</p>}
+      {clinical && (signals.preference === 'cbt' || signals.intent === 'independent') && <p className="intro">You came here looking for self-guided CBT.</p>}
       {destination === 'cbt' && signals.motivation === 'complementary' && (
         <p className="intro">Use a resource alongside care you already receive.</p>
       )}
+      {destination === 'cbt' && <MoreSupport onChoose={() => choose('more_support')} />}
       <ContextSheet title={isPathway(destination) ? 'Care details' : 'About this next step'}>
         {isPathway(destination) && (
           <>
@@ -374,7 +384,7 @@ function App() {
                 <>
                   <StepHeading title="Before you take this step" heading={heading} />
                   <p className="intro">{destination === 'cbt'
-                    ? 'This sample case includes a clinician review before you try CBT.'
+                    ? 'Share what’s missing so a simulated clinician can review what support to explore next.'
                     : 'Use sample answers for an assessment and simulated clinician review.'}</p>
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('start_assessment')}>
@@ -486,6 +496,7 @@ function App() {
                   <StepHeading title={learning === 'review' ? 'What a clinician review involves' : getCareCopy(learning, signals).name}
                     heading={heading} />
                   <p className="intro">{learningCopy(learning, signals)}</p>
+                  {learning === 'cbt' && <MoreSupport onChoose={() => choose('more_support')} />}
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('proceed')}>{getCareCopy(learning, signals).cta}</button>
                   </ScreenActions>

@@ -332,3 +332,27 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Reduced standard content height, used compact columns only for short concerns, and moved detail and secondary actions to sheets. Kept the bottom tray, full option labels, and natural overflow fallback. Ordinary self-guided CBT goes directly to the simulated handoff. The psychiatric-review cases and known review findings keep their checkpoint.
 
 **Verification.** See [screen-by-screen viewport audit](TEST_PLAN.md#screen-by-screen-viewport-audit).
+
+### PD-021 — Member-led CBT escalation and prototype freeze (2026-12-02, full prompt)
+
+> The latest build looks good and we're ready to freeze the prototype after one final refinement.
+>
+> The remaining concern is that the CBT-first psychiatric review journey is still partly driven by a predefined scenario flag rather than the member expressing a need for additional support.
+>
+> Add a contextual opportunity for CBT-first members to explore additional support if they're unsure whether self-guided resources meet their needs. Keep ordinary CBT access low friction.
+>
+> Where the member explicitly expresses unmet needs, offer further guided discovery and the applicable assessment process. Keep clinical findings independently simulated and don't derive medication suitability from unvalidated answers.
+>
+> Make sure our primary demo clearly demonstrates the progression from initial CBT intent to discovery of additional needs, simulated clinical assessment and appropriate psychiatric review access.
+>
+> Preserve the current mobile design, no-scroll requirements, account lifecycle, medication access rules and analytics.
+>
+> Also clean up FLOW_SPEC.md so the current implementation is clearly distinguished from superseded specifications. Preserve historical product decisions and actual prompts in the decision log and prompt diary.
+>
+> Review the README from the perspective of an interviewer opening the repo for the first time. Make it easy to understand the problem, solution, how to run the demo, key scenarios, technical architecture and limitations.
+>
+> Run final regression tests and mobile viewport checks, commit to Github and release the existing Site. Freeze feature development after this. No additional features or redesigns.
+
+**Output.** Removed the fixture-level CBT gate and added a contextual, unselected support choice. Ordinary CBT stays available. Confirming a need for more support opens guided discovery and simulated assessment. The simulated finding remains independently supplied after submission. Rewrote the current flow spec and the interviewer-facing README, and recorded the feature freeze.
+
+**Verification.** See [prototype freeze evidence](TEST_PLAN.md#prototype-freeze-checks).

@@ -42,3 +42,5 @@
 | D39 | Measure exit, explicit defer, resume, restart and activation independently | Recovery prompts require consent and a signed-in return. The prototype records only local events and sends no reminders. |
 | D40 | Keep standard mobile steps within one screen | Compact controls and contextual sheets keep primary information visible. Small and enlarged-text layouts retain scrolling. |
 | D41 | Keep fictional CBT review case-specific | Ordinary CBT preview proceeds without assessment. Explicit review fixtures and established clinical review findings retain precedence. |
+| D42 | Make the CBT escalation member-led | Supersedes the scenario-specific gate in D41. All fixtures allow ordinary CBT preview. An explicit request for more support opens additional discovery, and an established review finding still takes precedence. Fictional clinician responses remain independent of answers. |
+| D43 | Freeze the implemented scope | FLOW_SPEC.md describes the current behavior. Earlier proposal and implementation decisions remain in this log, the actual prompt diary and Git history. |
