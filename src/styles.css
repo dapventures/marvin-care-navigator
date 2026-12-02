@@ -250,11 +250,6 @@ h1 {
   cursor: default;
 }
 
-.progress { margin-bottom: 1rem; }
-.progress p { margin: 0 0 .375rem; color: var(--muted); font-size: .875rem; font-weight: 650; }
-.progress-track { display: flex; gap: .25rem; }
-.progress-track span { flex: 1; height: .3rem; border-radius: 99rem; background: #e5e1f3; }
-.progress-track .progress-filled { background: var(--purple); }
 
 .choices { display: grid; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choice-card {
@@ -305,7 +300,6 @@ h1 {
   font-size: 1rem;
   font-weight: 700;
 }
-.alternative-options { display: grid; gap: .5rem; }
 .alternative-option {
   min-height: 3rem;
   padding: .625rem .75rem;
@@ -323,15 +317,50 @@ h1 {
 .relevance-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
 .relevance-choices .choice-card { min-height: 2.75rem; padding: .5rem .625rem; font-size: .875rem; }
 
-.handoff-details {
-  margin: 1rem 0;
-  padding: 1rem 1rem 1rem 2rem;
-  border-radius: .75rem;
-  background: var(--cream);
-  line-height: 1.5;
+.demo-dock {
+  max-width: 61rem;
+  margin: 0 auto 1.5rem;
+  padding-inline: 1rem;
 }
-.handoff-details li + li { margin-top: .5rem; }
 
-@media (min-width: 55rem) {
-  .alternative-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.demo-controls {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+  color: var(--muted);
+  font-size: .875rem;
 }
+
+.demo-controls summary, .access-help summary {
+  min-height: 2.75rem;
+  padding: .7rem .75rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.demo-controls form {
+  display: grid;
+  gap: .5rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--white);
+}
+
+.demo-controls select {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid #8b879e;
+  border-radius: .5rem;
+  padding: .4rem;
+  color: var(--ink);
+  font: inherit;
+  background: var(--white);
+}
+
+.comparison-options { display: grid; gap: .625rem; }
+.comparison-options .alternative-option { padding: .8rem; }
+.outcome-actions .secondary { flex: 1 1 13rem; }
+.compare-button { margin-top: .75rem; }
+.access-help { margin-top: 1rem; border-radius: .75rem; background: var(--cream); }
+.access-help p { margin: 0; padding: 0 .75rem .75rem; line-height: 1.5; }
+.resource-card { margin-top: 1rem; }

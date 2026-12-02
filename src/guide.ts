@@ -15,126 +15,88 @@ export type Question = {
 
 export const entryChoices = [
   { id: 'guided', label: 'Start with Marvin' },
-  { id: 'explore', label: 'Explore a sample journey' },
-] as const
+  { id: 'explore', label: 'Compare support options' },
+] as const satisfies readonly Choice[]
 
-type Scenario = Choice & {
+type Fixture = {
+  label: string
   safety: 'standard' | 'urgent'
-  screening?: 'clinical-review'
-  sample?: { intent: string; context: string; preference: string }
+  screening: 'no_review_flag' | 'psychiatric_review' | null
+  initialInterest?: 'cbt'
 }
 
-export const scenarios: readonly Scenario[] = [
-  {
-    id: 'nurse',
-    label: 'Sam · ICU nurse',
-    detail: 'Looking for ways to leave a demanding shift behind.',
+export const fixtures: Record<'standard' | 'review' | 'urgent', Fixture> = {
+  standard: { label: 'Standard journey', safety: 'standard', screening: 'no_review_flag' },
+  review: {
+    label: 'CBT interest with psychiatric review',
     safety: 'standard',
-    sample: { intent: 'work', context: 'decompress', preference: 'self-guided' },
+    screening: 'psychiatric_review',
+    initialInterest: 'cbt',
   },
-  {
-    id: 'resident',
-    label: 'Alex · Medical resident',
-    detail: 'Curious about talking with someone who understands changing schedules.',
-    safety: 'standard',
-    sample: { intent: 'professional', context: 'schedule', preference: 'human' },
-  },
-  {
-    id: 'review',
-    label: 'Riley · Respiratory therapist',
-    detail: 'Prefers self-guided CBT. A preset fictional screening result flags clinical review.',
-    safety: 'standard',
-    screening: 'clinical-review',
-    sample: { intent: 'recovery', context: 'rotation', preference: 'self-guided' },
-  },
-  {
-    id: 'urgent',
-    label: 'Jordan · Emergency nurse',
-    detail: 'Sample scenario with a fictional urgent-support flag.',
-    safety: 'urgent',
-  },
-]
+  urgent: { label: 'Urgent support', safety: 'urgent', screening: null },
+}
+
+export type FixtureId = keyof typeof fixtures
 
 export const questions = {
-  scenario: {
-    section: 'Fictional scenario',
-    title: 'Whose story should we follow?',
-    prompt: 'Pick a fictional member. Use their story as you make choices along the way.',
-    choices: scenarios,
-  },
-  safety: {
-    section: 'Fictional safety gate',
-    title: 'Ready to continue with this story?',
-    prompt: 'This demo uses a preset safety status for each scenario. You can continue with this fictional story.',
-    choices: [{ id: 'continue', label: 'Continue with this fictional scenario' }],
-  },
   intent: {
-    section: 'Starting point',
-    title: 'What would you like to start with?',
-    prompt: 'Pick the starting point that makes the most sense for this story.',
+    section: 'Your goal',
+    title: 'What brings you here today?',
+    prompt: 'Pick what you’d like to do first.',
     choices: [
-      { id: 'work', label: 'Managing work stress' },
-      { id: 'recovery', label: 'Sleep and recovery' },
-      { id: 'benefits', label: 'Explore my benefits' },
-      { id: 'professional', label: 'Talk with a professional' },
-      { id: 'unsure', label: 'I’m not sure yet', acknowledgment: 'It’s okay to be unsure. We can start with how you’d like to explore.' },
+      { id: 'find_support', label: 'Find support for something on my mind' },
+      { id: 'learn_options', label: 'Understand my support options' },
+      { id: 'take_step', label: 'Take a next step toward care' },
+      { id: 'unsure', label: 'I’m not sure yet', acknowledgment: 'We can take a look together.' },
     ],
   },
-  work: {
-    section: 'Work stress',
-    title: 'What would make a shift feel easier?',
-    prompt: 'Shifts can take a lot out of you. Let’s narrow down what would help in this story.',
+  context: {
+    section: 'Your goal',
+    title: 'What would you like Marvin to keep in mind?',
+    prompt: 'This helps me frame the options around what matters to you.',
     optional: true,
     choices: [
-      { id: 'decompress', label: 'Unwind after a shift', acknowledgment: 'Let’s keep that after-shift window in mind.' },
-      { id: 'in-the-moment', label: 'Manage stress during a shift', acknowledgment: 'Let’s keep the pace of a busy shift in mind.' },
-      { id: 'work-boundaries', label: 'Find some separation from work', acknowledgment: 'Let’s keep that space between work and home in mind.' },
+      { id: 'work', label: 'Stress at work', acknowledgment: 'You’d like support with stress at work.' },
+      { id: 'recovery', label: 'Sleep or recovery', acknowledgment: 'You’d like support with sleep or recovery.' },
+      { id: 'talk_through', label: 'Something I’d like to talk through', acknowledgment: 'You’d like space to talk something through.' },
+      { id: 'ongoing_therapy', label: 'I’m already working with a therapist', acknowledgment: 'You’re already working with a therapist.' },
+      { id: 'general', label: 'I’d prefer to keep it general' },
     ],
   },
-  recovery: {
-    section: 'Sleep and recovery',
-    title: 'What gets in the way of recovery?',
-    prompt: 'Rest can be tricky when your schedule changes. Pick what stands out in this story.',
+  screening: {
+    section: 'Your options',
+    title: 'Review a screening result',
+    prompt: 'Open a sample result to see how clinical information can guide a next step.',
+    choices: [{ id: 'load', label: 'Load fictional screening result' }],
+  },
+  readiness: {
+    section: 'Your next step',
+    title: 'What feels manageable right now?',
+    prompt: 'You can keep exploring or take a step whenever you’re ready.',
+    choices: [
+      { id: 'ready', label: 'I’m ready to take a next step' },
+      { id: 'need_info', label: 'I need a little more information' },
+      { id: 'browsing', label: 'I’m just looking for now' },
+    ],
+  },
+  barrier: {
+    section: 'Your next step',
+    title: 'What would make a next step easier?',
+    prompt: 'Pick the one thing you’d most like help with.',
     optional: true,
     choices: [
-      { id: 'wind-down', label: 'Winding down before sleep', acknowledgment: 'Let’s keep that transition to rest in mind.' },
-      { id: 'rotation', label: 'Finding a routine around rotating shifts', acknowledgment: 'Let’s keep those changing hours in mind.' },
-      { id: 'recharge', label: 'Feeling rested on days off', acknowledgment: 'Let’s keep time away from work in mind.' },
-    ],
-  },
-  benefits: {
-    section: 'Benefits',
-    title: 'What would you like to understand first?',
-    prompt: 'In this demo, support can mean self-guided tools or speaking with a therapist. Pick what you’d like to learn about first.',
-    optional: true,
-    choices: [
-      { id: 'included', label: 'What kinds of support are included', acknowledgment: 'We can keep the focus on understanding what’s available.' },
-      { id: 'getting-started', label: 'How to get started', acknowledgment: 'We can keep the focus on what a first step might look like.' },
-      { id: 'benefit-details', label: 'What I’d want to check about access or cost', acknowledgment: 'Questions about access and cost can help frame a first step.' },
-    ],
-  },
-  professional: {
-    section: 'Professional support',
-    title: 'What matters most in a first conversation?',
-    prompt: 'You can start by thinking about what would make it easier to talk with someone.',
-    optional: true,
-    choices: [
-      { id: 'experience', label: 'Someone who understands healthcare work', acknowledgment: 'Let’s keep experience with healthcare work in mind.' },
-      { id: 'schedule', label: 'A time that fits around shifts', acknowledgment: 'Let’s keep scheduling flexibility in mind.' },
-      { id: 'expectations', label: 'Knowing what a first conversation is like', acknowledgment: 'Let’s leave room to learn what a first conversation involves.' },
-    ],
-  },
-  preference: {
-    section: 'Support preference',
-    title: 'How would you like to explore support?',
-    prompt: 'Choose the approach that feels most comfortable in this story.',
-    choices: [
-      { id: 'self-guided', label: 'Try something on my own', acknowledgment: 'You’d like to start at your own pace.' },
-      { id: 'human', label: 'Speak with a clinician', acknowledgment: 'You’d like to start with a conversation.' },
-      { id: 'compare', label: 'Compare a few options', acknowledgment: 'You’d like to see what’s available before choosing.' },
-      { id: 'undecided', label: 'I’m not sure yet', acknowledgment: 'You can take time to decide what feels right.' },
+      { id: 'time', label: 'Finding a time that works' },
+      { id: 'access_cost', label: 'Understanding access or cost' },
+      { id: 'privacy', label: 'Knowing how my information is used' },
+      { id: 'first_step', label: 'Knowing what happens first' },
+      { id: 'none', label: 'Nothing right now' },
     ],
   },
 } satisfies Record<string, Question>
 
-export type QuestionId = keyof typeof questions
+export const intentNotes: Record<string, string> = {
+  find_support: 'We can look at options with what’s on your mind in view.',
+  learn_options: 'We can start by making the options clearer.',
+  take_step: 'We can look at what taking a next step would involve.',
+  unsure: 'We can take a look together.',
+}

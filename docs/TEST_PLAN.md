@@ -1,5 +1,5 @@
 # Test plan
-Status: M3 outcome, onboarding and safety checks passed. Reset passed for in-memory state. Local-event verification in T08 and T11 is pending M4.
+Status: M3.1 passed the revised onboarding, handoff and safety checks. Local-event verification in T08 and T11 is pending M4.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
@@ -53,3 +53,18 @@ Recorded 2026-12-01 in the M3 implementation commit.
 | T05, T08 | Returning from a mock booking restored feedback. Changing the preference recomputed the suggestion and cleared stale feedback and handoff state. Verified reset and preview repeatability in state tests. |
 | T09, T10 | At 320, 375, 430 and 1280 CSS pixels, the review outcome had no horizontal overflow and feedback targets measured 44 CSS pixels. Visually reviewed the 375 px outcome. Verified visible focus and Enter activation on the primary CTA. |
 | T12 | `npm test` passed all 18 state tests and `npm run build` passed. |
+
+## M3.1 evidence
+
+Recorded 2026-12-02 in the M3.1 implementation commit.
+
+| Coverage | Method and result |
+|---|---|
+| Visible clinical screening | State tests reject skip and care actions at screening. Browser checked loading the standard and flagged fictional results. The flagged route displayed the clinician note before the informed choice. |
+| Uncertainty and readiness | Browser selected an unsure initial intent, then 1:1 therapy. Browsing made information the primary CTA. After learning more, the same session completed a mock booking. Access/cost help appeared for the selected barrier. State tests also exercised need-info and skip. |
+| Three care pathways | Browser completed the simulated CBT resource entry and therapy booking. Medication management opened a simulated therapist referral inquiry with referral and ongoing therapy requirements. State tests also covered a health-plan inquiry from direct comparison. |
+| Psychiatric review | Chose CBT on the flagged guided path and reached the clinician-review outcome. Compared CBT and verified that its educational view returned to the review route. Completed the simulated review request. State tests exercised all four informed choices and flagged direct entry. |
+| Urgent stop | Applied the urgent fixture after a completed review. The browser showed 988/911 immediately with zero member-page buttons. State tests rejected attempts to enter, continue, skip or go back on the urgent fixture. |
+| Back, edit and reset | Browser Back restored a sample appointment slot and the external controls restored the standard journey. State tests confirmed upstream edits clear later barrier, handoff and feedback state, while unchanged answers restore the saved path. |
+| Responsive and keyboard | Checked comparison at 320, 375, 430 and 1280 CSS pixels. No horizontal overflow and cards measured at least 71 CSS pixels tall. Checked keyboard entry and visible heading focus after loading the screening result. |
+| Build | `npm test` passed all 11 revised state tests. `npm run build` passed. |

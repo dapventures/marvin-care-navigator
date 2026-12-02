@@ -1,4 +1,7 @@
 # Flow specification
+
+The [M3.1 care discovery specification](M3_1_PROPOSAL.md) defines the current member flow. Earlier sections below record the original scope and milestone behavior for reference.
+
 ## Entry
 Clearly label independent fictional demo; choose a fictional persona or explore a sample journey. No real health input. Simulate post-enrollment entry. Offer guided start or direct exploration.
 ## States
@@ -19,6 +22,9 @@ Work stress, sleep and recovery, benefits, and professional support each have th
 
 Back restores committed choices on the existing path. Confirming a different answer or skipping a previously answered question discards all later choices. Start over clears the whole in-memory journey. Guided onboarding stops after support preference. Care options, the clinical-review fixture and mock handoffs are scoped to M3.
 ## M3 implementation
+
+This section records the state at M3. The [M3.1 specification](M3_1_PROPOSAL.md) supersedes the default routing and handoffs below.
+
 Once the standard gate is passed, guided entry uses the member’s selections and sample exploration uses the selected scenario’s preset intent, context and preference. The suggestion explains its relevance using the available context and acknowledges the preference. The primary CTA opens a simulated experience. Alternative previews and optional relevance feedback are available on the suggestion screen.
 
 Routing checks the urgent flag first. Riley’s preset result represents an approved screening only within the fictional story and suggests clinical review even when the member prefers CBT. The demo does not administer a screening or compute a score. In standard fixtures, an explicit preference for self-guided or human support sets the primary suggestion. A professional-support intent defaults to therapy when the preference is open, and the remaining cases start with a short CBT preview.

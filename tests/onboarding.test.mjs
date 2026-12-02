@@ -1,229 +1,186 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  currentVisit, getAcknowledgment, getHandoff, getHandoffChoice, getProgress,
-  getQuestion, getRecommendation, initialFlow, transition,
+  currentVisit, getAcknowledgment, getDestination, getLearningPathway, getQuestion,
+  getScreeningResult, getSignals, initialFlow, transition,
 } from '../.test-build/onboarding.js'
 
 const answer = (state, choice) => transition(state, { type: 'answer', choice })
 const back = (state) => transition(state, { type: 'back' })
 const skip = (state) => transition(state, { type: 'skip' })
-const stepOf = (state) => currentVisit(state).step
+const step = (state) => currentVisit(state).step
+const apply = (state, fixture) => transition(state, { type: 'fixture', fixture })
+const walk = (state, ...choices) => choices.reduce(answer, state)
 
-function start(entry = 'guided', scenario = 'nurse') {
-  return answer(answer(initialFlow(), entry), scenario)
+function guided(fixture = 'standard', intent = 'find_support', context = 'work') {
+  const question = walk(initialFlow(fixture), 'guided', intent)
+  return context ? answer(question, context) : skip(question)
 }
 
-function reachIntent() {
-  return answer(start(), 'continue')
+function withPreference(state, preference, readiness = 'ready') {
+  return walk(state, 'load', 'continue', preference, readiness)
 }
 
-for (const [intent, context, acknowledgment] of [
-  ['work', 'decompress', /after-shift/],
-  ['recovery', 'rotation', /changing hours/],
-  ['benefits', 'included', /what’s available/],
-  ['professional', 'experience', /healthcare work/],
-]) {
-  test(`${intent} asks its own optional question and acknowledges the answer`, () => {
-    const contextStep = answer(reachIntent(), intent)
-    assert.equal(stepOf(contextStep), intent)
-    assert.equal(getQuestion(stepOf(contextStep)).optional, true)
-    assert.deepEqual(getProgress(contextStep), { step: 4, total: 5, estimated: false })
-    const preference = answer(contextStep, context)
-    assert.equal(stepOf(preference), 'preference')
-    assert.match(getAcknowledgment(preference), acknowledgment)
-    assert.equal(stepOf(answer(preference, 'compare')), 'options')
-  })
-}
-
-test('unsure goes directly to preference and shortens the progress track', () => {
-  const intent = reachIntent()
-  assert.deepEqual(getProgress(intent), { step: 3, total: 5, estimated: true })
-  const preference = answer(intent, 'unsure')
-  assert.equal(stepOf(preference), 'preference')
-  assert.deepEqual(getProgress(preference), { step: 4, total: 4, estimated: false })
-  assert.match(getAcknowledgment(preference), /okay to be unsure/)
+test('guided entry collects distinct intent and context before screening', () => {
+  const context = walk(initialFlow(), 'guided', 'find_support')
+  assert.equal(step(context), 'context')
+  assert.match(getAcknowledgment(context), /what’s on your mind/)
+  assert.equal(getQuestion(context).optional, true)
+  const screening = answer(context, 'work')
+  assert.equal(step(screening), 'screening')
+  assert.match(getAcknowledgment(screening), /stress at work/)
+  assert.equal(getSignals(screening).intent, 'find_support')
+  assert.equal(getSignals(screening).context, 'work')
+  assert.equal(getSignals(screening).preference, undefined)
+  assert.equal(getSignals(skip(context)).context, null)
 })
 
-test('going back retains answers while changing intent clears context and preference', () => {
-  const context = answer(reachIntent(), 'work')
-  const options = answer(answer(context, 'decompress'), 'human')
-  const preference = back(options)
-  assert.equal(currentVisit(preference).answer, 'human')
-  const previousContext = back(preference)
-  assert.equal(currentVisit(previousContext).answer, 'decompress')
-  assert.deepEqual(answer(previousContext, 'decompress'), preference)
-  assert.equal(currentVisit(back(previousContext)).answer, 'work')
-
-  const newContext = answer(back(previousContext), 'recovery')
-  assert.deepEqual(newContext.history.slice(3), [
-    { step: 'intent', answer: 'recovery' },
-    { step: 'recovery' },
-  ])
-  assert.deepEqual(currentVisit(answer(newContext, 'rotation')), { step: 'preference' })
-
-  const editedContext = answer(previousContext, 'work-boundaries')
-  assert.deepEqual(currentVisit(editedContext), { step: 'preference' })
-  assert.match(getAcknowledgment(editedContext), /between work and home/)
-})
-
-test('skipping context removes a prior answer and any dependent preference', () => {
-  const context = answer(reachIntent(), 'professional')
-  const options = answer(answer(context, 'schedule'), 'human')
-  const preference = skip(back(back(options)))
-  assert.deepEqual(currentVisit(preference), { step: 'preference' })
-  assert.equal(currentVisit(back(preference)).answer, null)
-  assert.match(getAcknowledgment(preference), /keep it broad/)
-  assert.equal(stepOf(answer(preference, 'undecided')), 'options')
-})
-
-test('required steps reject skip and invalid answers', () => {
-  const welcome = initialFlow()
-  const scenario = answer(welcome, 'guided')
-  const safety = start()
-  const intent = reachIntent()
-  const preference = answer(intent, 'unsure')
-  for (const state of [welcome, scenario, safety, intent, preference]) {
+test('screening is visible, fixed by the fixture, and required for both entries', () => {
+  for (const state of [guided(), answer(initialFlow(), 'explore')]) {
+    assert.equal(getScreeningResult(state), null)
     assert.equal(skip(state), state)
-    assert.equal(answer(state, 'invalid'), state)
-  }
-  assert.equal(back(welcome), welcome)
-  assert.equal(answer(scenario, 'continue'), scenario)
-})
-
-test('direct exploration stops at the safety gate before showing the sample suggestion', () => {
-  const safety = start('explore', 'resident')
-  assert.equal(stepOf(safety), 'safety')
-  assert.deepEqual(getProgress(safety), { step: 2, total: 2, estimated: false })
-  assert.equal(skip(safety), safety)
-  const options = answer(safety, 'continue')
-  assert.equal(stepOf(options), 'options')
-  assert.deepEqual(options.history.map(({ step }) => step), ['welcome', 'scenario', 'safety', 'options'])
-})
-
-test('urgent fixture interrupts guided and direct exploration and can only be left by back or reset', () => {
-  for (const entry of ['guided', 'explore']) {
-    const urgent = start(entry, 'urgent')
-    assert.equal(stepOf(urgent), 'urgent')
-    assert.equal(skip(urgent), urgent)
-    assert.equal(answer(urgent, 'continue'), urgent)
-    assert.deepEqual(currentVisit(back(urgent)), { step: 'scenario', answer: 'urgent' })
-    assert.equal(stepOf(answer(back(urgent), 'nurse')), 'safety')
-    assert.deepEqual(transition(urgent, { type: 'reset' }), initialFlow())
+    assert.equal(answer(state, 'continue'), state)
+    assert.equal(answer(state, 'cbt'), state)
+    const result = answer(state, 'load')
+    assert.equal(step(result), 'screening_result')
+    assert.equal(getScreeningResult(result), 'no_review_flag')
+    assert.match(getQuestion(result).prompt, /no recommendation for additional/)
+    assert.equal(skip(result), result)
+    assert.equal(answer(result, 'proceed'), result)
   }
 })
 
-test('editing a scenario or entry drops the old path, and resetting is repeatable', () => {
-  const run = (state) => answer(answer(answer(answer(answer(state, 'guided'), 'nurse'), 'continue'), 'unsure'), 'self-guided')
-  const options = run(initialFlow())
-  const intent = back(back(options))
-  const scenario = back(back(intent))
-  const urgent = answer(scenario, 'urgent')
-  assert.deepEqual(urgent.history.map(({ step }) => step), ['welcome', 'scenario', 'urgent'])
-  const explore = answer(back(scenario), 'explore')
-  assert.deepEqual(explore.history, [{ step: 'welcome', answer: 'explore' }, { step: 'scenario' }])
-  const reset = transition(options, { type: 'reset' })
-  assert.deepEqual(reset, initialFlow())
-  assert.deepEqual(run(reset), options)
+test('initially unsure can later pick an informed preference', () => {
+  const state = withPreference(guided('standard', 'unsure'), 'therapy')
+  assert.equal(step(state), 'options')
+  assert.equal(getDestination(state), 'therapy')
+  assert.equal(getSignals(state).intent, 'unsure')
+  assert.equal(getSignals(state).preference, 'therapy')
 })
 
-function outcome(scenario, intent, context, preference) {
-  const afterIntent = answer(answer(start('guided', scenario), 'continue'), intent)
-  const afterContext = context ? answer(afterIntent, context) : skip(afterIntent)
-  return answer(afterContext, preference)
-}
-
-test('CBT uses the selected context and offers a self-paced preview and alternatives', () => {
-  const options = outcome('nurse', 'work', 'decompress', 'self-guided')
-  const recommendation = getRecommendation(options)
-  assert.equal(recommendation.primary, 'cbt')
-  assert.match(recommendation.reason, /unwinding after a shift/)
-  assert.deepEqual(recommendation.alternatives, ['therapy', 'benefits'])
-  assert.equal(answer(options, 'review'), options)
-  const handoff = answer(options, 'cbt')
-  assert.equal(stepOf(handoff), 'handoff')
-  assert.equal(getHandoff(handoff), 'cbt')
-  assert.equal(stepOf(answer(handoff, 'finish')), 'complete')
-  assert.equal(getHandoff(answer(options, 'benefits')), 'benefits')
+test('unresolved interest opens comparison with no default pathway and explicit choices', () => {
+  const comparison = withPreference(guided('standard', 'find_support'), 'compare')
+  assert.equal(step(comparison), 'comparison')
+  assert.equal(getDestination(comparison), undefined)
+  assert.equal(answer(comparison, 'proceed'), comparison)
+  const selected = answer(comparison, 'cbt')
+  assert.equal(step(selected), 'options')
+  assert.equal(getSignals(selected).preference, 'cbt')
+  const changed = walk(selected, 'compare', 'medication_management')
+  assert.equal(getSignals(changed).preference, 'medication_management')
+  assert.equal(getDestination(changed), 'medication_management')
 })
 
-test('choosing a clinician takes precedence over the ordinary work-stress branch', () => {
-  const options = outcome('nurse', 'work', 'in-the-moment', 'human')
-  const recommendation = getRecommendation(options)
-  assert.equal(recommendation.primary, 'therapy')
-  assert.match(recommendation.reason, /stressful moments on a shift/)
-  assert.deepEqual(recommendation.alternatives, ['cbt', 'benefits'])
-  const handoff = answer(options, 'therapy')
-  assert.equal(getHandoff(handoff), 'therapy')
-  assert.equal(answer(handoff, 'finish'), handoff)
-  const complete = answer(handoff, 'saturday')
-  assert.equal(stepOf(complete), 'complete')
-  assert.equal(getHandoffChoice(complete).label, 'Saturday at 10:00 a.m.')
-  assert.equal(currentVisit(back(complete)).answer, 'saturday')
-  assert.equal(getHandoff(answer(back(back(complete)), 'cbt')), 'cbt')
-})
-
-test('self-guided preference can override a professional intent in a standard scenario', () => {
-  assert.equal(getRecommendation(outcome('nurse', 'professional', 'experience', 'self-guided')).primary, 'cbt')
-  assert.equal(getRecommendation(outcome('nurse', 'professional', 'experience', 'compare')).primary, 'therapy')
-})
-
-test('the fictional clinical-review result takes precedence over preferences', () => {
-  for (const preference of ['self-guided', 'human', 'compare', 'undecided']) {
-    const options = outcome('review', 'recovery', 'rotation', preference)
-    const recommendation = getRecommendation(options)
-    assert.equal(recommendation.primary, 'review')
-    assert.match(recommendation.reason, /rotating shifts/)
-    assert.match(recommendation.reason, /fictional approved screening/)
-    assert.deepEqual(recommendation.alternatives, ['cbt', 'therapy'])
-    if (preference === 'self-guided') assert.match(recommendation.acknowledgment, /own pace/)
-    const handoff = answer(options, 'review')
-    assert.equal(getHandoff(handoff), 'review')
-    assert.equal(stepOf(answer(handoff, 'finish')), 'complete')
-    assert.equal(getRecommendation(back(answer(options, 'cbt'))).primary, 'review')
+test('all three pathways have a simulated handoff with a distinct final action', () => {
+  for (const [path, final] of [
+    ['cbt', 'open_resource'], ['therapy', 'saturday'], ['medication_management', 'ask_therapist'],
+  ]) {
+    const options = withPreference(guided(), path)
+    assert.equal(getDestination(options), path)
+    const handoff = answer(options, 'proceed')
+    assert.equal(step(handoff), 'handoff')
+    assert.equal(getSignals(handoff).finalAction, undefined)
+    const done = answer(handoff, final)
+    assert.equal(step(done), 'complete')
+    assert.equal(getSignals(done).finalAction, final)
+    assert.equal(currentVisit(back(done)).answer, final)
   }
 })
 
-test('direct exploration uses preset context and keeps the required safety gate', () => {
-  for (const [scenario, primary] of [['nurse', 'cbt'], ['resident', 'therapy'], ['review', 'review']]) {
-    const safety = start('explore', scenario)
-    assert.equal(getRecommendation(safety), undefined)
-    assert.equal(answer(safety, primary), safety)
-    const recommendation = getRecommendation(answer(safety, 'continue'))
-    assert.equal(recommendation.primary, primary)
-    assert.match(recommendation.reason, /^This story focuses on/)
-    assert.match(recommendation.acknowledgment, /^This member/)
+test('browsing and need-info can learn and then act without restarting', () => {
+  for (const readiness of ['browsing', 'need_info']) {
+    const barrier = withPreference(guided(), 'therapy', readiness)
+    assert.equal(step(barrier), 'barrier')
+    assert.equal(getQuestion(barrier).optional, true)
+    const options = answer(barrier, 'access_cost')
+    assert.equal(getSignals(options).barrier, 'access_cost')
+    assert.equal(getSignals(options).readiness, readiness)
+    const learn = answer(options, 'learn')
+    assert.equal(step(learn), 'learn')
+    assert.equal(getLearningPathway(learn), 'therapy')
+    assert.equal(step(walk(learn, 'proceed', 'midweek')), 'complete')
+    assert.equal(step(answer(options, 'proceed')), 'handoff')
+    assert.equal(getSignals(skip(barrier)).barrier, null)
+    assert.equal(getSignals(answer(barrier, 'none')).barrier, 'none')
   }
 })
 
-test('relevance feedback is optional, sticks on return, and clears on an upstream edit', () => {
-  const options = outcome('nurse', 'work', 'decompress', 'self-guided')
-  assert.equal(currentVisit(options).feedback, undefined)
-  assert.equal(stepOf(answer(options, 'cbt')), 'handoff')
-  const feedback = transition(options, { type: 'feedback', choice: 'somewhat' })
-  const handoff = answer(feedback, 'cbt')
-  assert.equal(currentVisit(back(handoff)).feedback, 'somewhat')
-  assert.equal(transition(handoff, { type: 'feedback', choice: 'yes' }), handoff)
-  const changed = answer(back(back(handoff)), 'human')
-  assert.equal(getRecommendation(changed).primary, 'therapy')
-  assert.deepEqual(currentVisit(changed), { step: 'options' })
-  assert.deepEqual(transition(handoff, { type: 'reset' }), initialFlow())
+test('clinical result takes precedence over every informed choice and preserves CBT interest', () => {
+  const screening = guided('review', 'learn_options', 'recovery')
+  assert.match(getAcknowledgment(screening), /interested in self-guided CBT/)
+  const result = answer(screening, 'load')
+  assert.equal(getScreeningResult(result), 'psychiatric_review')
+  assert.match(getQuestion(result).prompt, /clinician’s note/)
+  for (const preference of ['cbt', 'therapy', 'medication_management', 'compare']) {
+    const options = withPreference(screening, preference)
+    assert.equal(getDestination(options), 'review')
+    assert.equal(getSignals(options).preference, preference)
+    const alternative = walk(options, 'compare', 'cbt')
+    assert.equal(getLearningPathway(alternative), 'cbt')
+    assert.equal(getSignals(alternative).preference, preference)
+    assert.equal(answer(alternative, 'proceed'), alternative)
+    const review = answer(alternative, 'return_review')
+    assert.equal(getDestination(review), 'review')
+    assert.equal(step(walk(review, 'proceed', 'request_review')), 'complete')
+  }
 })
 
-test('editing a finished journey to urgent drops the suggestion, feedback, and mock handoff', () => {
-  for (const entry of ['guided', 'explore']) {
-    const options = entry === 'guided'
-      ? outcome('review', 'recovery', 'rotation', 'self-guided')
-      : answer(start('explore', 'review'), 'continue')
-    const withFeedback = transition(options, { type: 'feedback', choice: 'yes' })
-    let edited = answer(answer(withFeedback, 'review'), 'finish')
-    while (stepOf(edited) !== 'scenario') edited = back(edited)
-    const urgent = answer(edited, 'urgent')
-    assert.deepEqual(urgent.history.map(({ step }) => step), ['welcome', 'scenario', 'urgent'])
-    assert.equal(getRecommendation(urgent), undefined)
-    for (const choice of ['continue', 'cbt', 'therapy', 'review', 'finish']) {
+test('direct comparison still screens and can continue from education to a referral inquiry', () => {
+  const comparison = walk(initialFlow(), 'explore', 'load', 'continue')
+  assert.equal(step(comparison), 'comparison')
+  assert.equal(getSignals(comparison).intent, undefined)
+  assert.equal(getSignals(comparison).readiness, undefined)
+  const done = walk(comparison, 'medication_management', 'learn', 'proceed', 'ask_health_plan')
+  assert.equal(step(done), 'complete')
+  assert.equal(getSignals(done).finalAction, 'ask_health_plan')
+  const review = walk(initialFlow('review'), 'explore', 'load', 'continue')
+  assert.equal(getDestination(review), 'review')
+  assert.equal(getSignals(review).initialInterest, 'cbt')
+})
+
+test('urgent fixture interrupts immediately and rejects member transitions', () => {
+  for (const state of [initialFlow(), guided(), withPreference(guided('review'), 'cbt')]) {
+    const urgent = apply(state, 'urgent')
+    assert.equal(step(urgent), 'urgent')
+    assert.deepEqual(urgent.history, [{ step: 'urgent' }])
+    assert.equal(getDestination(urgent), undefined)
+    for (const choice of ['guided', 'explore', 'load', 'continue', 'cbt', 'proceed', 'request_review']) {
       assert.equal(answer(urgent, choice), urgent)
     }
+    assert.equal(back(urgent), urgent)
+    assert.equal(skip(urgent), urgent)
     assert.equal(transition(urgent, { type: 'feedback', choice: 'yes' }), urgent)
+    assert.deepEqual(transition(urgent, { type: 'reset' }), initialFlow('urgent'))
+    assert.deepEqual(apply(urgent, 'standard'), initialFlow())
   }
+})
+
+test('Back preserves choices and changed upstream answers clear incompatible state', () => {
+  const barrier = withPreference(guided(), 'cbt', 'browsing')
+  const options = answer(barrier, 'privacy')
+  const withFeedback = transition(options, { type: 'feedback', choice: 'somewhat' })
+  const done = walk(withFeedback, 'proceed', 'open_resource')
+  assert.equal(currentVisit(back(back(done))).feedback, 'somewhat')
+  const previousBarrier = back(back(back(done)))
+  assert.equal(currentVisit(previousBarrier).answer, 'privacy')
+  assert.deepEqual(answer(previousBarrier, 'privacy'), back(back(done)))
+  const edited = answer(back(previousBarrier), 'ready')
+  assert.equal(step(edited), 'options')
+  assert.equal(getSignals(edited).barrier, undefined)
+  assert.equal(getSignals(edited).finalAction, undefined)
+  assert.equal(currentVisit(edited).feedback, undefined)
+  const changed = answer(back(back(edited)), 'therapy')
+  assert.equal(step(changed), 'readiness')
+  assert.equal(getDestination(changed), 'therapy')
+  assert.equal(getSignals(changed).readiness, undefined)
+  assert.deepEqual(transition(done, { type: 'reset' }), initialFlow())
+})
+
+test('editing a fixture clears all previous signals and the screening result', () => {
+  const done = walk(withPreference(guided(), 'therapy'), 'proceed', 'saturday')
+  const replacement = apply(done, 'review')
+  assert.equal(step(replacement), 'welcome')
+  assert.equal(getScreeningResult(replacement), null)
+  assert.equal(getSignals(replacement).finalAction, undefined)
+  assert.equal(getSignals(replacement).preference, undefined)
 })

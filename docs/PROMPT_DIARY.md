@@ -70,3 +70,53 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Scope decisions:** Used existing public descriptions of scheduling, benefits checks and self-service exercises as workflow references. Presented clinical review as a fictional handoff. Standard paths prioritize an explicit support preference and use intent as a fallback.
 
 **Verification:** All 18 state tests and the production build passed. Browser walkthroughs covered the four outcomes, conflicts and edits, mock handoffs, relevance feedback, safety and responsive layout. See the [test evidence](TEST_PLAN.md#m3-evidence).
+
+### PD-011 — Corrective review before M4 (2026-12-02, full prompt)
+
+> Before moving onto M4 I want to revisit our product direction because I think the current build has drifted from the original objective.
+>
+> Review the current questions, copy, branching logic and care outcomes against our product brief and flow spec.
+>
+> A few concerns:
+>
+> - We're defaulting uncertain members to CBT without enough justification.
+> - We're not clearly distinguishing CBT, 1:1 therapy and medication management as the 3 actual care pathways.
+> - We're collecting preferences but not enough information about member intent, readiness or barriers to care.
+> - Some of the copy and CBT content assumes things we haven't validated.
+> - Clinical review needs to be clearly connected to potential psychiatric assessment, not treated as a vague replacement for medication management.
+>
+> I want to separate member intent, clinically governed assessment and readiness. Each question should have a clear purpose and influence the flow or provide a useful measurable signal.
+>
+> Keep the guided companion experience and existing technical foundation. Preserve safety controls, use fictional screening results and don't invent clinical thresholds. For members who are unsure, show a neutral comparison instead of defaulting them to a pathway.
+>
+> Also separate demo scenario controls from the actual member experience where possible.
+>
+> For now don't change the application. Give me a proposed revised flow screen by screen, routing logic, exact copy changes and the associated analytics events. Identify what we can reuse and what needs to change. Add this as a proposed M3.1 corrective milestone in our plan and record the actual prompt in the prompt diary.
+
+**Output:** Audited M3 against the brief and flow spec and added [the proposed M3.1 correction](M3_1_PROPOSAL.md) to the build plan. The proposal covers neutral comparison, three distinct pathways, separate intent and readiness, fictional assessment, and the event contract for M4.
+
+**Evidence:** Reviewed the current question config, care routing, reducer, screen copy and public Marvin service descriptions. This entry records a proposal awaiting review.
+
+### PD-012 — M3.1 implementation corrections (2026-12-02, full prompt)
+
+> Reviewed the M3.1 proposal and agree with most of the changes but want to adjust a few things before implementing.
+>
+> 1. We still need to demonstrate actual triage beyond member preferences. Add a visible simulated clinical screening interaction so we can show how relevant clinical information could change the next step, even for someone initially interested in CBT. Use fictional results and don't invent clinical thresholds.
+> 2. Readiness should influence the primary CTA, not restrict access. Someone browsing should be able to learn more and decide to take action in the same session without restarting onboarding.
+> 3. Medication management needs an actionable simulated referral or clinical access handoff, not just educational content. Respect Marvins actual referral requirements and don't assume direct scheduling is available.
+> 4. If someone initially says they are unsure but later expresses a clear pathway preference, use their latest preference rather than sending them back to neutral comparison.
+> 5. Remove unnecessary demo explanation screens from the member journey. Keep the persistent disclaimer, external scenario controls and required safety behavior.
+>
+> Make sure we separately capture initial intent, care context, clinical screening status, informed pathway preference, readiness, barriers and final action. Each question should serve a clear purpose. Keep the flow short and adaptive.
+>
+> Review every statement for unsupported assumptions, especially anything about CBT effectiveness, specific content or clinical suitability. Use the actual 3 care pathways from the case.
+>
+> Update the M3.1 spec with these decisions and implement the corrected experience using our existing components and state engine. Test the revised scenarios, update the docs and actual prompt diary, commit to Github and release the existing Site.
+>
+> Don't move onto M4 yet.
+
+**Output:** Implemented visible fictional screening, separate member signals, latest-preference routing, readiness-based CTA emphasis, a neutral comparison, referral and review simulations, and external demo controls. Replaced the invented CBT exercise with a simulated resource entry.
+
+**Decisions:** The screening interaction loads a fixed result. Clinical review directs members to a simulated request about possible psychiatric assessment. The medication-management handoff states the public program’s therapist referral and continued therapy requirements. M4 remains pending.
+
+**Verification:** The revised state tests and production build passed. Browser tests covered each care pathway, the CBT-to-review conflict, readiness, referral, Back, safety and viewport widths. See [M3.1 evidence](TEST_PLAN.md#m31-evidence).

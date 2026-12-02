@@ -2,7 +2,7 @@
 
 Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-**Status:** M0–M3 implemented. The private demo covers fictional scenario selection, a required safety gate, adaptive onboarding, and tailored care suggestions with simulated handoffs.
+**Status:** M3.1 implemented. Both entries use a fictional screening interaction. The demo includes assisted comparison and simulated CBT, therapy, referral and review handoffs.
 
 ## Product direction
 Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
@@ -15,6 +15,7 @@ The broader strategy covers benefit discovery, personalized activation and early
 - [Backlog](docs/BACKLOG.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Flow specification](docs/FLOW_SPEC.md)
+- [M3.1 care discovery specification](docs/M3_1_PROPOSAL.md)
 - [Decision log](docs/DECISIONS.md)
 - [Prompt diary](docs/PROMPT_DIARY.md)
 - [Prompt library](docs/PROMPT_LIBRARY.md)
@@ -37,7 +38,7 @@ Use the URL printed by Vite. `dev` serves the editable app, `test` runs the onbo
 
 ## Technical approach
 
-React and TypeScript render the shell. Vite builds static assets. Question copy and choices live in `src/guide.ts`. Pure transitions in `src/onboarding.ts` manage the in-memory path, including back, edits, skip and reset. Guided entry adapts to the selected intent. Sample exploration uses the selected member’s preset answers after the safety gate. `src/care.ts` defines the suggestion logic and preview copy. Outcomes cover self-guided CBT, human therapy, and a clinical-review fixture that takes precedence over preferences. The urgent fixture stops at the gate on either path. Optional relevance feedback stays in memory. Local event logging is scoped to M4.
+React and TypeScript render the shell. Vite builds static assets. Question and fixture config live in `src/guide.ts`; `src/onboarding.ts` holds the pure transitions. `src/care.ts` defines the three pathways and simulated handoffs. Readiness affects CTA emphasis, and a predefined clinical result can route to clinician review. Optional feedback and member answers stay in memory. Local event logging is scoped to M4.
 
 ## ChatGPT Sites
 

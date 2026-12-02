@@ -20,3 +20,6 @@
 | D17 | Suggest one next step with a contextual rationale and alternatives | A member can preview the suggested option or choose another form of support. Explicit preferences take precedence in standard fixtures. |
 | D18 | Give preset flags precedence over preferences | Urgent stops before any options. Riley’s fictional screening result suggests review even when the member prefers CBT. |
 | D19 | Use reversible, local previews and feedback | A mock therapy slot, CBT exercise, benefits check and clinical-review explainer illustrate service handoffs. Relevance feedback stays with the current suggestion until upstream edits or reset. |
+| D20 | Separate problem context, a visible fictional result, preference and readiness | A fixed screening result can call for clinician review. Member answers shape the experience without clinical scoring. |
+| D21 | Use the latest explicit preference and keep a neutral comparison | Unresolved preferences get equal options. Readiness changes CTA emphasis and learning can lead to action in the same run. |
+| D22 | Demonstrate medication management through referral access | Marvin documents therapist referral and ongoing therapy for its program. The demo simulates a referral inquiry and clinician review without psychiatric scheduling. |

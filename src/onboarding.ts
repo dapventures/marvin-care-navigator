@@ -1,19 +1,24 @@
-import { feedbackChoices, handoffChoices, pathways, recommendCare, type Feedback, type PathwayId } from './care.js'
-import { entryChoices, questions, scenarios, type Choice, type Question, type QuestionId } from './guide.js'
+import {
+  feedbackChoices, handoffChoices, isPathway, pathwayChoices, preferenceQuestion,
+  type Destination, type Feedback,
+} from './care.js'
+import { entryChoices, fixtures, intentNotes, questions, type Choice, type FixtureId, type Question } from './guide.js'
 
-type Step = 'welcome' | QuestionId | 'urgent' | 'options' | 'handoff' | 'complete'
+type Step = 'welcome' | keyof typeof questions | 'screening_result' | 'preference' |
+  'comparison' | 'options' | 'learn' | 'handoff' | 'complete' | 'urgent'
 type Visit = { step: Step; answer?: string | null; feedback?: Feedback }
-
-export type FlowState = { history: Visit[]; cursor: number }
+export type FlowState = { fixture: FixtureId; history: Visit[]; cursor: number }
 export type FlowAction =
   | { type: 'answer'; choice: string }
   | { type: 'feedback'; choice: Feedback }
+  | { type: 'fixture'; fixture: FixtureId }
   | { type: 'skip' }
   | { type: 'back' }
   | { type: 'reset' }
 
-export function initialFlow(): FlowState {
-  return { history: [{ step: 'welcome' }], cursor: 0 }
+export function initialFlow(fixture: FixtureId = 'standard'): FlowState {
+  const step = fixtures[fixture].safety === 'urgent' ? 'urgent' : 'welcome'
+  return { fixture, history: [{ step }], cursor: 0 }
 }
 
 export function currentVisit(state: FlowState) {
@@ -21,150 +26,163 @@ export function currentVisit(state: FlowState) {
 }
 
 function priorAnswer(state: FlowState, step: Step) {
-  return state.history.slice(0, state.cursor).find((visit) => visit.step === step)?.answer
+  for (let index = state.cursor - 1; index >= 0; index--) {
+    const visit = state.history[index]
+    if (visit.step === step) return visit.answer
+  }
 }
 
-export function getQuestion(step: Step): Question | undefined {
-  return Object.hasOwn(questions, step) ? questions[step as QuestionId] : undefined
+export function getScreeningResult(state: FlowState) {
+  if (priorAnswer(state, 'screening') === 'load') return fixtures[state.fixture].screening
+  return null
+}
+
+function screeningConfirmed(state: FlowState) {
+  return getScreeningResult(state) !== null && priorAnswer(state, 'screening_result') === 'continue'
+}
+
+export function getSignals(state: FlowState) {
+  const latestChoice = priorAnswer(state, 'comparison')
+  const screening = getScreeningResult(state)
+  return {
+    intent: priorAnswer(state, 'intent'),
+    context: priorAnswer(state, 'context'),
+    initialInterest: fixtures[state.fixture].initialInterest,
+    screening,
+    preference: screening !== 'psychiatric_review' && isPathway(latestChoice)
+      ? latestChoice
+      : priorAnswer(state, 'preference'),
+    readiness: priorAnswer(state, 'readiness'),
+    barrier: priorAnswer(state, 'barrier'),
+    finalAction: priorAnswer(state, 'handoff'),
+  }
+}
+
+export function getDestination(state: FlowState): Destination | undefined {
+  if (!screeningConfirmed(state)) return undefined
+  const { screening, preference } = getSignals(state)
+  if (screening === 'psychiatric_review') return 'review'
+  return isPathway(preference) ? preference : undefined
+}
+
+export function getLearningPathway(state: FlowState): Destination | undefined {
+  const destination = getDestination(state)
+  const previous = state.history[state.cursor - 1]
+  if (destination === 'review' && previous?.step === 'comparison' && isPathway(previous.answer)) {
+    return previous.answer
+  }
+  return destination
+}
+
+export function getQuestion(state: FlowState): Question | undefined {
+  const { step } = currentVisit(state)
+  if (step === 'screening_result') {
+    const result = getScreeningResult(state)
+    if (!result) return undefined
+    return {
+      section: 'Your options',
+      title: 'Fictional screening result',
+      prompt: result === 'psychiatric_review'
+        ? 'The sample record includes a clinician’s note asking for review to consider a psychiatric assessment.'
+        : 'This sample result carries no recommendation for additional clinical review.',
+      choices: [{ id: 'continue', label: 'Continue' }],
+    }
+  }
+  if (step === 'preference') return preferenceQuestion
+  return Object.hasOwn(questions, step) ? questions[step as keyof typeof questions] : undefined
 }
 
 function getChoices(state: FlowState): readonly Choice[] {
   const { step } = currentVisit(state)
   if (step === 'welcome') return entryChoices
-  if (step === 'options') {
-    const recommendation = getRecommendation(state)
-    return recommendation
-      ? [recommendation.primary, ...recommendation.alternatives].map((id) => ({ id, label: pathways[id].cta }))
-      : []
+  if (step === 'comparison' && screeningConfirmed(state)) return pathwayChoices
+  const destination = getDestination(state)
+  if (step === 'options' && destination) {
+    return [
+      { id: 'learn', label: 'Learn more' },
+      { id: 'proceed', label: 'Preview the next step' },
+      { id: 'compare', label: 'Compare support options' },
+    ]
   }
-  if (step === 'handoff') {
-    const pathway = getHandoff(state)
-    return pathway ? handoffChoices[pathway] : []
+  if (step === 'learn' && destination) {
+    return destination === 'review' && getLearningPathway(state) !== 'review'
+      ? [{ id: 'return_review', label: 'Return to clinician review' }]
+      : [{ id: 'proceed', label: 'Preview the next step' }]
   }
-  return getQuestion(step)?.choices ?? []
+  if (step === 'handoff' && destination) return handoffChoices[destination]
+  return getQuestion(state)?.choices ?? []
 }
 
-function contextFor(intent: string | null | undefined): QuestionId | undefined {
-  switch (intent) {
-    case 'work':
-    case 'recovery':
-    case 'benefits':
-    case 'professional':
-      return intent
-  }
-}
-
-export function getRecommendation(state: FlowState) {
-  const step = currentVisit(state).step
-  if (step !== 'options' && step !== 'handoff' && step !== 'complete') return undefined
-
-  const scenario = scenarios.find(({ id }) => id === priorAnswer(state, 'scenario'))
-  if (!scenario || scenario.safety === 'urgent' || priorAnswer(state, 'safety') !== 'continue') {
-    return undefined
-  }
-
-  const intent = priorAnswer(state, 'intent')
-  const context = contextFor(intent)
-  const preference = priorAnswer(state, 'preference')
-  const sample = priorAnswer(state, 'welcome') === 'explore' ? scenario.sample : undefined
-  return recommendCare({
-    intent: sample?.intent ?? intent,
-    context: sample?.context ?? (context && priorAnswer(state, context)),
-    preference: sample?.preference ?? preference,
-    screening: scenario.screening,
-    isSample: Boolean(sample),
-  })
-}
-
-export function getHandoff(state: FlowState): PathwayId | undefined {
-  const recommendation = getRecommendation(state)
-  if (!recommendation) return undefined
-
-  const selected = priorAnswer(state, 'options')
-  return [recommendation.primary, ...recommendation.alternatives].find((id) => id === selected)
-}
-
-export function getHandoffChoice(state: FlowState) {
-  const pathway = getHandoff(state)
-  return pathway && handoffChoices[pathway].find(({ id }) => id === priorAnswer(state, 'handoff'))
-}
-
-function nextStep(state: FlowState, step: Step, choice: Choice | undefined): Step {
+function nextStep(state: FlowState, step: Step, choice?: Choice): Step {
   switch (step) {
-    case 'welcome':
-      return 'scenario'
-    case 'scenario':
-      return scenarios.find(({ id }) => id === choice?.id)?.safety === 'urgent' ? 'urgent' : 'safety'
-    case 'safety':
-      return priorAnswer(state, 'welcome') === 'explore' ? 'options' : 'intent'
-    case 'intent':
-      return contextFor(choice?.id) ?? 'preference'
-    case 'preference':
-      return 'options'
+    case 'welcome': return choice?.id === 'guided' ? 'intent' : 'screening'
+    case 'intent': return 'context'
+    case 'context': return 'screening'
+    case 'screening': return 'screening_result'
+    case 'screening_result':
+      if (priorAnswer(state, 'welcome') === 'guided') return 'preference'
+      return getScreeningResult(state) === 'psychiatric_review' ? 'options' : 'comparison'
+    case 'preference': return 'readiness'
+    case 'readiness':
+      if (choice?.id !== 'ready') return 'barrier'
+      return getDestination(state) ? 'options' : 'comparison'
+    case 'barrier': return getDestination(state) ? 'options' : 'comparison'
+    case 'comparison': return getDestination(state) === 'review' ? 'learn' : 'options'
     case 'options':
-      return 'handoff'
-    case 'handoff':
-      return 'complete'
-    case 'work':
-    case 'recovery':
-    case 'benefits':
-    case 'professional':
-      return 'preference'
-    case 'urgent':
+      if (choice?.id === 'compare') return 'comparison'
+      return choice?.id === 'learn' ? 'learn' : 'handoff'
+    case 'learn': return choice?.id === 'return_review' ? 'options' : 'handoff'
+    case 'handoff': return 'complete'
     case 'complete':
-      return step
+    case 'urgent': return step
   }
 }
 
 export function transition(state: FlowState, action: FlowAction): FlowState {
-  if (action.type === 'reset') return initialFlow()
+  if (action.type === 'fixture') {
+    return Object.hasOwn(fixtures, action.fixture) ? initialFlow(action.fixture) : state
+  }
+  if (action.type === 'reset') return initialFlow(state.fixture)
+  if (fixtures[state.fixture].safety === 'urgent') return state
   if (action.type === 'back') {
     return state.cursor > 0 ? { ...state, cursor: state.cursor - 1 } : state
   }
 
   const visit = currentVisit(state)
-  const { step, answer } = visit
   if (action.type === 'feedback') {
-    if (step !== 'options' || !getRecommendation(state) ||
+    if (visit.step !== 'options' || !getDestination(state) ||
         !feedbackChoices.some(({ id }) => id === action.choice)) return state
-
     const history = state.history.slice()
     history[state.cursor] = { ...visit, feedback: action.choice }
     return { ...state, history }
   }
-  const choice = action.type === 'answer'
-    ? getChoices(state).find((option) => option.id === action.choice)
-    : undefined
-  const canSkip = getQuestion(step)?.optional
-  if (!choice && !(action.type === 'skip' && canSkip)) return state
 
-  const nextAnswer = choice?.id ?? null
+  const choice = action.type === 'answer' ? getChoices(state).find(({ id }) => id === action.choice) : undefined
+  if (!choice && !(action.type === 'skip' && getQuestion(state)?.optional)) return state
+
+  const answer = choice?.id ?? null
   const cursor = state.cursor + 1
-  if (answer === nextAnswer && state.history[cursor]) return { ...state, cursor }
-
+  if (visit.answer === answer && state.history[cursor]) return { ...state, cursor }
   return {
+    ...state,
     cursor,
     history: [
       ...state.history.slice(0, state.cursor),
-      { ...visit, answer: nextAnswer },
-      { step: nextStep(state, step, choice) },
+      { ...visit, answer },
+      { step: nextStep(state, visit.step, choice) },
     ],
   }
 }
 
-export function getProgress(state: FlowState) {
-  const direct = priorAnswer(state, 'welcome') === 'explore'
-  const intent = priorAnswer(state, 'intent')
-  return {
-    step: state.cursor,
-    total: direct || currentVisit(state).step === 'urgent' ? 2 : intent === 'unsure' ? 4 : 5,
-    estimated: !direct && !intent && state.cursor <= 3 && currentVisit(state).step !== 'urgent',
-  }
-}
-
 export function getAcknowledgment(state: FlowState) {
-  const previous = state.history[state.cursor - 1]
-  if (!previous) return undefined
-  if (previous.answer === null) return 'We can keep it broad for now.'
-  return getQuestion(previous.step)?.choices.find((option) => option.id === previous.answer)?.acknowledgment
+  const { step } = currentVisit(state)
+  const { intent, context } = getSignals(state)
+  if (step === 'context' && intent) return intentNotes[intent]
+  if (step === 'screening' && fixtures[state.fixture].initialInterest === 'cbt') {
+    return 'In this sample journey, you came in interested in self-guided CBT.'
+  }
+  if ((step === 'screening' || step === 'options') && context) {
+    const choices: readonly Choice[] = questions.context.choices
+    return choices.find(({ id }) => id === context)?.acknowledgment
+  }
 }
