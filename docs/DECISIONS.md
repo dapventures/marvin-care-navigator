@@ -33,3 +33,6 @@
 | D30 | Ask CBT-first and unsure members what they want help with | The goal steers the overview. Optional discovery is limited to the open-ended goal. Therapy and benefits stay short. |
 | D31 | Measure option presentation, interaction and simulated activation separately | Each milestone uses elapsed tab time from entry. Only handoff completion marks demo activation. |
 | D32 | Qualify benefit and cost claims on the care cards | No-cost CBT is a sample benefit. Clinical coverage and copay vary. Medication management retains the documented referral requirement. |
+| D33 | Separate browsing, discovery, assessment and fulfillment | A new enrollment begins without clinical or member context. Care information is immediately available and assessment requires member action. |
+| D34 | Keep fixture review responses outside the navigation reducer | Fixtures suggest uncommitted selections and can answer a pending assessment. They never determine question order or establish clinical suitability. |
+| D35 | Preserve submitted snapshots and record assessment milestones separately | Changed clinical context invalidates a pending submission or flags a released finding for re-review. Care information, submission and mock activation use distinct events. |

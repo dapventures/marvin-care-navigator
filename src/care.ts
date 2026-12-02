@@ -1,4 +1,4 @@
-import { hasMedication, hasTherapist, type Choice, type Question } from './guide.js'
+import { hasMedication, type Choice, type Question } from './guide.js'
 
 export const feedbackChoices = [
   { id: 'yes', label: 'Yes' }, { id: 'somewhat', label: 'Somewhat' }, { id: 'not_quite', label: 'Not quite' },
@@ -41,12 +41,6 @@ export const pathwayChoices: readonly Choice[] = (Object.keys(pathways) as Pathw
 export function isPathway(id: string | null | undefined): id is PathwayId {
   return typeof id === 'string' && Object.hasOwn(pathways, id)
 }
-export const preferenceQuestion: Question = {
-  section: 'Your options', title: 'Which pathway would you like to explore?',
-  prompt: 'Choose an option or compare them first.',
-  choices: [...pathwayChoices, { id: 'compare', label: 'I’d like to compare first' }],
-}
-
 type CareContext = {
   support?: readonly string[]; currentTherapist?: boolean; provider?: string | null; medication?: string | null
   preference?: string | null; helpfulness?: string | null; impact?: string | null
@@ -118,16 +112,12 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         id: marvin ? 'contact_marvin_therapist' : 'contact_current_therapist',
         label: 'Discuss how my current support is working',
       }]
-      if (context.helpfulness === 'not_helpful' || context.helpfulness === 'changed') {
-        choices.push({ id: 'ask_about_therapy_change', label: 'Ask about working with a different therapist' })
-      }
+      choices.push({ id: 'ask_about_therapy_change', label: 'Ask about working with a different therapist' })
       if (context.preference === 'medication_management' ||
           ['discuss', 'access', 'current'].includes(context.medication ?? '')) {
         choices.push({ id: 'ask_therapist_about_access', label: 'Ask about medication referral options' })
       }
-      return choices.length === 1
-        ? [{ ...choices[0], label: marvin ? 'Simulate contacting my Marvin therapist' : 'Simulate talking with my current therapist' }]
-        : choices
+      return choices
     }
     case 'medication_management': {
       const choices: Choice[] = []
@@ -135,7 +125,7 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         choices.push({ id: 'ask_current_prescriber', label: 'Ask my current prescriber about my medication' })
       }
       if (marvin) choices.push({ id: 'ask_marvin_therapist', label: 'Ask my Marvin therapist about a referral' })
-      else if (context.currentTherapist || hasTherapist(context.support)) {
+      else if (context.currentTherapist) {
         choices.push({ id: 'ask_current_provider', label: 'Ask my current therapist about referral options' })
       }
       return [

@@ -1,85 +1,66 @@
 import {
-  feedbackChoices, getBarriers, getHandoffChoices, isPathway, isReview, pathwayChoices, preferenceQuestion,
-  type Destination, type Feedback,
+  feedbackChoices, getBarriers, getHandoffChoices, isPathway, isReview,
+  type Destination, type Feedback, type PathwayId,
 } from './care.js'
 import {
-  cbtReason, entryChoices, fixtures, getFixture, hasActiveSupport, hasMedication, hasTherapist, hasUnmetSupport, questions,
-  type Answer, type Choice, type FixtureId, type IntakeStep, type Question,
+  entryChoices, hasActiveSupport, hasTherapist, questions,
+  type Answer, type AssessmentFinding, type IntakeStep, type Question,
 } from './guide.js'
 
-type Step = 'welcome' | IntakeStep | 'assessment' | 'preference' |
-  'comparison' | 'options' | 'learn' | 'handoff' | 'complete' | 'urgent'
-type Visit = { step: Step; answer?: Answer; feedback?: Feedback; barrier?: string; cbtReason?: string; deferred?: boolean }
-export type FlowState = { fixture: FixtureId; history: Visit[]; cursor: number }
+const clinicalSteps = ['concerns', 'impact', 'support', 'helpfulness'] as const
+type ClinicalStep = typeof clinicalSteps[number]
+type ClinicalContext = Partial<Record<ClinicalStep, Answer>>
+export type Assessment =
+  | { status: 'not_started' | 'in_progress' }
+  | { status: 'pending'; submitted: ClinicalContext; checked: boolean }
+  | { status: 'result_available' | 're_review_needed'; submitted: ClinicalContext; finding: AssessmentFinding }
+
+type Step = 'welcome' | IntakeStep | 'comparison' | 'options' | 'learn' | 'assessment_intro' |
+  'assessment_submit' | 'assessment_pending' | 'assessment_result' |
+  'deferred' | 'finished' | 'handoff' | 'complete' | 'urgent'
+type Visit = {
+  step: Step
+  pathway?: PathwayId
+  reviewing?: boolean
+  answer?: Answer
+  feedback?: Feedback
+  barrier?: string
+}
+export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment }
 export type FlowAction =
   | { type: 'answer'; choice: string }
   | { type: 'multiple'; choices: readonly string[] }
   | { type: 'feedback'; choice: Feedback }
-  | { type: 'profile'; field: 'barrier' | 'cbtReason'; choice: string }
+  | { type: 'profile'; choice: string }
   | { type: 'defer' }
-  | { type: 'fixture'; fixture: FixtureId }
+  | { type: 'assessment_review_response'; finding?: AssessmentFinding }
   | { type: 'skip' }
-  | { type: 'skip_context' }
   | { type: 'back' }
   | { type: 'reset' }
 
-export function initialFlow(fixture: FixtureId = 'review'): FlowState {
-  const step = getFixture(fixture).urgent ? 'urgent' : 'welcome'
-  return { fixture, history: [{ step }], cursor: 0 }
+export function initialFlow(urgent = false): FlowState {
+  const step = urgent ? 'urgent' : 'welcome'
+  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' } }
 }
 
 export function currentVisit(state: FlowState) {
   return state.history[state.cursor]
 }
 
-function priorIndex(state: FlowState, step: Step) {
-  for (let i = state.cursor - 1; i >= 0; i--) {
-    if (state.history[i].step === step) return i
+function priorVisit(state: FlowState, predicate: (visit: Visit) => boolean) {
+  for (let index = state.cursor - 1; index >= 0; index--) {
+    const visit = state.history[index]
+    if (predicate(visit)) return visit
   }
-  return -1
 }
 
-function priorAnswer(state: FlowState, step: Step, after = -1) {
-  const index = priorIndex(state, step)
-  return index > after ? state.history[index].answer : undefined
+function priorAnswer(state: FlowState, step: Step) {
+  return priorVisit(state, (visit) => visit.step === step)?.answer
 }
 
-function answerId(state: FlowState, step: Step, after = -1) {
-  const answer = priorAnswer(state, step, after)
-  return typeof answer === 'string' || answer === null ? answer : undefined
-}
-
-export function getDefaultAnswer(state: FlowState) {
-  const { step, answer } = currentVisit(state)
-  if (answer !== undefined) return answer
-  if (answerId(state, 'welcome') !== 'guided') return undefined
-  const { answers } = getFixture(state.fixture)
-  return answers[step as keyof typeof answers]
-}
-
-const clinicalContext = ['concerns', 'duration', 'frequency', 'impact', 'support', 'helpfulness'] as const
-const withheld = new Set(['unsure', 'prefer_not'])
-function isReported(answer: Answer | undefined) {
-  const ids = typeof answer === 'string' ? [answer] : answer ?? []
-  return ids.length > 0 && ids.some((id) => !withheld.has(id))
-}
-
-export function getAssessment(state: FlowState) {
-  if (getFixture(state.fixture).urgent) return undefined
-  if (currentVisit(state).step !== 'assessment' && answerId(state, 'assessment') !== 'continue') return undefined
-  const { assessment: status, note, answers } = getFixture(state.fixture)
-  const changed = status !== 'unknown' && clinicalContext.some((step) => {
-    const baseline = answers[step]
-    const current = priorAnswer(state, step)
-    return isReported(baseline) && isReported(current) && !answersMatch(baseline, current)
-  })
-  return { status, note, changed }
-}
-
-function reviewDestination(state: FlowState): 'review' | 're_review' | undefined {
-  const assessment = getAssessment(state)
-  if (assessment?.status === 'psychiatric_review') return 'review'
-  if (assessment?.changed) return 're_review'
+function answerId(state: FlowState, step: Step) {
+  const answer = priorAnswer(state, step)
+  return typeof answer === 'string' ? answer : undefined
 }
 
 function answerIds(state: FlowState, step: Step) {
@@ -87,274 +68,259 @@ function answerIds(state: FlowState, step: Step) {
   return Array.isArray(answer) ? answer as readonly string[] : undefined
 }
 
-function getIntake(state: FlowState) {
-  return {
-    intent: answerId(state, 'intent'),
-    goal: answerId(state, 'goal'),
-    goalDetail: answerId(state, 'goal_detail'),
-    concerns: answerIds(state, 'concerns'),
-    duration: answerId(state, 'duration'),
-    frequency: answerId(state, 'frequency'),
-    impact: answerId(state, 'impact'),
-    support: answerIds(state, 'support'),
-    helpfulness: answerId(state, 'helpfulness'),
-    provider: answerId(state, 'provider') ?? answerId(state, 'therapy_context'),
-    currentTherapist: hasTherapist(answerIds(state, 'support')) ||
-      ['marvin', 'outside', 'current_unsure'].includes(answerId(state, 'therapy_context') ?? ''),
-    medication: answerId(state, 'medication'),
-  }
+export function getConfirmedAnswer(state: FlowState) {
+  const { step, answer } = currentVisit(state)
+  return answer !== undefined ? answer : priorAnswer(state, step)
 }
 
-export function getIntakeSummary(state: FlowState, steps: readonly IntakeStep[] = [
-  'intent', 'goal', 'goal_detail', 'concerns', 'duration', 'frequency', 'impact', 'support', 'helpfulness', 'provider', 'therapy_context', 'medication',
-]) {
+const unknown = new Set(['unsure', 'prefer_not'])
+function reported(answer: Answer | undefined): Answer | undefined {
+  const ids = typeof answer === 'string' ? [answer] : answer ?? []
+  return ids.some((id) => !unknown.has(id)) ? answer : undefined
+}
+
+function clinicalContext(state: FlowState): ClinicalContext {
+  return Object.fromEntries(clinicalSteps.map((step) => [step, reported(priorAnswer(state, step))]))
+}
+
+export function getIntakeSummary(state: FlowState, steps: readonly IntakeStep[] = clinicalSteps) {
   const labels: Record<IntakeStep, string> = {
-    intent: 'Starting point', goal: 'What you hope to get', goal_detail: 'What would help first', concerns: 'Concerns', duration: 'Duration', frequency: 'Frequency in the past two weeks', impact: 'Daily-life impact',
-    support: 'Current support', helpfulness: 'How support is working', provider: 'Therapist', therapy_context: 'Current therapist', medication: 'Medication questions',
+    intent: 'Starting point', motivation: 'Self-guided support', goal: 'What you hope to get',
+    concerns: 'Concerns', impact: 'Daily-life impact', support: 'Current support', helpfulness: 'How support is working',
+    therapy_context: 'Current therapist', medication: 'Medication questions',
   }
   return steps.flatMap((step) => {
-    const answer = priorAnswer(state, step)
+    const answer = reported(priorAnswer(state, step))
     const ids = typeof answer === 'string' ? [answer] : answer ?? []
-    const question = step === 'goal' ? goalQuestion(state) : questions[step]
-    const values = question.choices.filter(({ id }) => ids.includes(id)).map(({ label }) => label)
+    const values = questions[step].choices.filter(({ id }) => ids.includes(id)).map(({ label }) => label)
     return values.length ? [{ label: labels[step], value: values.join(', ') }] : []
   })
 }
 
-function preferenceIndex(state: FlowState) {
-  const preference = priorIndex(state, 'preference')
-  return reviewDestination(state) ? preference : Math.max(preference, priorIndex(state, 'comparison'))
+function reviewDestination(state: FlowState): Destination | undefined {
+  const assessment = state.assessment
+  if (assessment.status === 're_review_needed') return 're_review'
+  if (assessment.status === 'result_available' && assessment.finding === 'psychiatric_review') return 'review'
 }
 
 export function getSignals(state: FlowState) {
-  const preferenceAt = preferenceIndex(state)
   const visit = currentVisit(state)
-  const optionVisit = visit.step === 'options' ? visit : state.history[priorIndex(state, 'options')]
-  const learningVisit = visit.step === 'learn' ? visit : state.history[priorIndex(state, 'learn')]
-  const learningActive = visit.step === 'learn' || ['handoff', 'complete'].includes(visit.step) &&
-    priorIndex(state, 'learn') > priorIndex(state, 'options')
-  const readiness = visit.step === 'handoff' || visit.step === 'complete' ? 'ready'
+  const support = answerIds(state, 'support')
+  const relationship = answerId(state, 'therapy_context')
+  const provider = relationship === 'prefer_not' ? undefined : relationship
+  const readiness = visit.step === 'deferred' || visit.step === 'finished' ? 'browsing'
     : visit.step === 'learn' ? 'need_info'
-      : optionVisit?.deferred ? 'browsing' : undefined
-  const preference = state.history[preferenceAt]?.answer
+      : ['assessment_intro', 'assessment_submit', 'assessment_pending', 'assessment_result', 'handoff', 'complete'].includes(visit.step)
+        ? 'ready' : undefined
+  const preference = priorVisit(state, ({ step, answer }) =>
+    (step === 'options' || step === 'learn') && answer === 'proceed')?.pathway
   return {
-    ...getIntake(state),
-    screening: getAssessment(state)?.status,
-    reReview: getAssessment(state)?.changed ?? false,
-    preference: typeof preference === 'string' ? preference : undefined,
-    cbtReason: optionVisit?.cbtReason,
-    readiness,
-    barrier: learningActive ? learningVisit?.barrier ?? optionVisit?.barrier : optionVisit?.barrier,
-    finalAction: answerId(state, 'handoff', preferenceAt),
+    intent: answerId(state, 'intent'), motivation: answerId(state, 'motivation'), goal: answerId(state, 'goal'),
+    concerns: reported(priorAnswer(state, 'concerns')), impact: answerId(state, 'impact'), support,
+    helpfulness: answerId(state, 'helpfulness'), provider,
+    currentTherapist: provider !== 'none' && (hasTherapist(support) || ['marvin', 'outside', 'current_unsure'].includes(provider ?? '')),
+    medication: answerId(state, 'medication'), preference, readiness, barrier: visit.barrier,
+    finalAction: visit.step === 'complete' ? answerId(state, 'handoff') : undefined,
+  } as const
+}
+
+export function getDestination(state: FlowState): Destination | undefined {
+  const { step, pathway, reviewing } = currentVisit(state)
+  if (reviewing) return reviewDestination(state)
+  if (step === 'handoff' || step === 'complete') {
+    if (pathway === 'therapy' && getSignals(state).currentTherapist) return 'existing_therapy'
   }
-}
-
-function guidedPathway(state: FlowState) {
-  const detail = answerId(state, 'goal_detail')
-  if (detail === 'resource_preview') return 'cbt'
-  if (detail === 'therapy_preview') return 'therapy'
-  const goal = answerId(state, 'goal')
-  if (goal === 'resource') return 'cbt'
-  if (goal === 'talk') return 'therapy'
-  if (goal) return undefined
-  const intent = answerId(state, 'intent')
-  if (intent === 'therapy') return 'therapy'
-  if (intent === 'medication') return 'medication_management'
-}
-
-export function getDestination(state: FlowState, choice?: string): Destination | undefined {
-  if (answerId(state, 'assessment') !== 'continue') return undefined
-  const review = reviewDestination(state)
-  if (review) return review
-  const { preference, currentTherapist } = getSignals(state)
-  const selected = choice ?? preference ?? guidedPathway(state)
-  if (selected === 'therapy' && currentTherapist) return 'existing_therapy'
-  return isPathway(selected) ? selected : undefined
-}
-
-export function getLearningPathway(state: FlowState): Destination | undefined {
-  const destination = getDestination(state)
-  const previous = state.history[state.cursor - 1]
-  if (isReview(destination) &&
-      previous?.step === 'comparison' && typeof previous.answer === 'string' && isPathway(previous.answer)) {
-    return previous.answer
-  }
-  return destination
-}
-
-export function getActionKind(state: FlowState): 'education' | 'access' | undefined {
-  if (!getSignals(state).finalAction) return undefined
-  return getDestination(state) === 'cbt' ? 'education' : 'access'
-}
-
-function goalQuestion(state: FlowState): Question {
-  if (answerId(state, 'intent') !== 'independent') return questions.goal
-  return {
-    ...questions.goal,
-    choices: questions.goal.choices.map((option) => option.id === 'resource'
-      ? { ...option, label: 'Find a tool for something I’m dealing with' }
-      : option),
-  }
+  return pathway
 }
 
 export function getQuestion(state: FlowState): Question | undefined {
   const { step } = currentVisit(state)
-  if (step === 'preference') return preferenceQuestion
-  if (step === 'goal') return goalQuestion(state)
   return Object.hasOwn(questions, step) ? questions[step as IntakeStep] : undefined
 }
 
-function getChoices(state: FlowState): readonly Choice[] {
-  const { step } = currentVisit(state)
-  if (step === 'welcome') return entryChoices
-  if (step === 'assessment' && getAssessment(state)) return [{ id: 'continue', label: 'Continue to care options' }]
-  if (step === 'comparison' && answerId(state, 'assessment') === 'continue') return pathwayChoices
-  const destination = getDestination(state)
-  if (step === 'options' && destination) {
-    return [{ id: 'learn', label: 'Learn more' }, { id: 'proceed', label: 'Preview the next step' },
-      { id: 'compare', label: 'Compare support options' }]
-  }
-  if (step === 'learn' && destination) {
-    return getLearningPathway(state) !== destination
-      ? [{ id: 'return_priority', label: 'Return to your next step' }]
-      : [{ id: 'proceed', label: 'Preview the next step' }]
-  }
-  if (step === 'handoff' && destination) return getHandoffChoices(destination, getSignals(state))
-  return getQuestion(state)?.choices ?? []
-}
-
-function afterSupport(state: FlowState, support = answerIds(state, 'support'), helpfulness = answerId(state, 'helpfulness')): Step {
-  return answerId(state, 'intent') === 'medication' || hasMedication(support) || hasUnmetSupport(helpfulness)
-    ? 'medication'
-    : 'assessment'
-}
-
-function hasProviderContext(state: FlowState) {
-  return priorIndex(state, 'therapy_context') >= 0 || priorIndex(state, 'support') >= 0
-}
-
-function nextForHandoff(state: FlowState): Step {
-  const destination = getDestination(state)
-  if (destination === 'therapy' && !hasProviderContext(state)) return 'therapy_context'
-  if (destination === 'medication_management' && priorIndex(state, 'medication') < 0) return 'medication'
-  return 'handoff'
-}
-
-function nextStep(state: FlowState, step: Step, answer: Answer): Step {
-  const id = typeof answer === 'string' ? answer : undefined
-  switch (step) {
-    case 'welcome': return id === 'guided' ? 'intent' : 'assessment'
-    case 'intent':
-      if (id === 'benefits') return 'assessment'
-      if (id === 'independent' || id === 'unsure') return 'goal'
-      if (getFixture(state.fixture).detailedIntake) return 'concerns'
-      if (id === 'therapy') return 'therapy_context'
-      return id === 'medication' ? 'medication' : 'assessment'
-    case 'goal':
-      if (id === 'benefits') return 'assessment'
-      if (getFixture(state.fixture).detailedIntake) return 'concerns'
-      return id === 'orientation' ? 'goal_detail' : 'assessment'
-    case 'goal_detail': return 'assessment'
-    case 'concerns':
-      if (Array.isArray(answer) && answer.some((concern) => concern !== 'other' && concern !== 'prefer_not')) return 'duration'
-      return answerId(state, 'intent') === 'benefits' ? 'assessment' : 'support'
-    case 'duration': return 'frequency'
-    case 'frequency': return 'impact'
-    case 'impact': return 'support'
-    case 'support': {
-      const selected = Array.isArray(answer) ? answer : undefined
-      return hasActiveSupport(selected) ? 'helpfulness' : afterSupport(state, selected)
-    }
-    case 'helpfulness': {
-      const support = answerIds(state, 'support')
-      return hasTherapist(support) ? 'provider' : afterSupport(state, support, id)
-    }
-    case 'provider': return afterSupport(state)
-    case 'therapy_context': return answerId(state, 'assessment') === 'continue' ? 'handoff' : 'assessment'
-    case 'medication':
-      if (!hasProviderContext(state) && (id === 'access' || id === 'discuss')) return 'therapy_context'
-      return answerId(state, 'assessment') === 'continue' ? 'handoff' : 'assessment'
-    case 'assessment':
-      if (getFixture(state.fixture).detailedIntake && answerId(state, 'welcome') === 'guided' &&
-          answerId(state, 'intent') !== 'benefits' && answerId(state, 'goal') !== 'benefits') return 'preference'
-      return reviewDestination(state) || guidedPathway(state) ? 'options' : 'comparison'
-    case 'preference': return getDestination(state, id) ? 'options' : 'comparison'
-    case 'comparison': return isReview(getDestination(state, id)) ? 'learn' : 'options'
-    case 'options': return id === 'compare' ? 'comparison' : id === 'learn' ? 'learn' : nextForHandoff(state)
-    case 'learn': return id === 'return_priority' ? 'options' : nextForHandoff(state)
-    case 'handoff': return 'complete'
-    case 'urgent':
-    case 'complete': return step
-  }
-}
-
-function answersMatch(before: Answer | undefined, after: Answer | undefined) {
+function matches(before: Answer | undefined, after: Answer | undefined) {
   return before === after || (Array.isArray(before) && Array.isArray(after) &&
     before.length === after.length && before.every((id, index) => id === after[index]))
 }
 
-export function canSkipOptionalContext(state: FlowState) {
-  return currentVisit(state).step === 'duration' &&
-    ['independent', 'therapy', 'medication'].includes(answerId(state, 'intent') ?? '')
-}
-
-function advance(state: FlowState, answer: Answer, next = nextStep(state, currentVisit(state).step, answer)): FlowState {
+function move(state: FlowState, answer: Answer, next: Visit): FlowState {
   const visit = currentVisit(state)
   const cursor = state.cursor + 1
-  if (answersMatch(visit.answer, answer) && state.history[cursor]?.step === next) return { ...state, cursor }
-  return {
-    ...state, cursor,
-    history: [
-      ...state.history.slice(0, state.cursor),
-      { ...visit, answer },
-      { step: next },
-    ],
+  const existing = state.history[cursor]
+  if (matches(visit.answer, answer) && existing?.step === next.step &&
+      existing.pathway === next.pathway && existing.reviewing === next.reviewing) {
+    return { ...state, cursor }
   }
+  return { ...state, cursor, history: [...state.history.slice(0, state.cursor), { ...visit, answer }, next] }
+}
+
+function nextAssessmentQuestion(state: FlowState, pathway: PathwayId): Visit {
+  const concerns = priorAnswer(state, 'concerns')
+  if (concerns === undefined) return { step: 'concerns', pathway }
+  if (reported(concerns) !== undefined) {
+    if (priorAnswer(state, 'impact') === undefined) return { step: 'impact', pathway }
+    if (priorAnswer(state, 'support') === undefined) return { step: 'support', pathway }
+    if (hasActiveSupport(answerIds(state, 'support')) && priorAnswer(state, 'helpfulness') === undefined) {
+      return { step: 'helpfulness', pathway }
+    }
+  }
+  return { step: 'assessment_submit', pathway }
+}
+
+function accessStep(state: FlowState, pathway: PathwayId, reviewing: boolean): Visit {
+  const needsProvider = reviewing || pathway === 'therapy' || pathway === 'medication_management'
+  const step = !reviewing && pathway === 'medication_management' && priorAnswer(state, 'medication') === undefined
+    ? 'medication'
+    : needsProvider && priorAnswer(state, 'therapy_context') === undefined ? 'therapy_context' : 'handoff'
+  return { step, pathway, reviewing }
+}
+
+function proceed(state: FlowState, pathway: PathwayId, reviewing = false): Visit {
+  if (reviewing && reviewDestination(state)) return accessStep(state, pathway, true)
+  switch (state.assessment.status) {
+    case 'pending': return { step: 'assessment_pending', pathway }
+    case 'result_available':
+    case 're_review_needed': return { step: 'assessment_result', pathway }
+    default: return { step: 'assessment_intro', pathway }
+  }
+}
+
+function answerQuestion(state: FlowState, answer: Answer) {
+  const { step, pathway, reviewing } = currentVisit(state)
+  const id = typeof answer === 'string' ? answer : undefined
+  if (step === 'intent') {
+    if (id === 'independent') return move(state, answer, { step: 'motivation' })
+    if (id === 'unsure') return move(state, answer, {
+      step: priorAnswer(state, 'concerns') === undefined ? 'concerns' : 'goal',
+    })
+    if (id === 'therapy') return move(state, answer, { step: 'options', pathway: 'therapy' })
+    if (id === 'medication') return move(state, answer, { step: 'options', pathway: 'medication_management' })
+    return move(state, answer, { step: 'comparison' })
+  }
+  if (step === 'motivation') return move(state, answer, { step: 'options', pathway: 'cbt' })
+  if (step === 'goal') {
+    if (id === 'resource' || id === 'talk') return move(state, answer, { step: 'options', pathway: id === 'resource' ? 'cbt' : 'therapy' })
+    return move(state, answer, { step: 'comparison' })
+  }
+  // Commit first so routing can reuse answers from the active history, including the current response.
+  const answered = move(state, answer, { step })
+  let nextState = state
+  const assessment = state.assessment
+  if ((step === 'concerns' || step === 'impact' || step === 'support' || step === 'helpfulness') &&
+      (assessment.status === 'pending' || assessment.status === 'result_available') &&
+      !matches(assessment.submitted[step], reported(answer))) {
+    nextState = {
+      ...state,
+      assessment: assessment.status === 'pending'
+        ? { status: pathway ? 'in_progress' : 'not_started' }
+        : { ...assessment, status: 're_review_needed' },
+    }
+  }
+  if (!pathway) return move(nextState, answer, { step: 'goal' })
+  const next = step === 'therapy_context' || step === 'medication'
+    ? accessStep(answered, pathway, Boolean(reviewing))
+    : nextAssessmentQuestion(answered, pathway)
+  return move(nextState, answer, next)
+}
+
+function assessmentAction(state: FlowState, choice: string, pathway: PathwayId) {
+  const { step } = currentVisit(state)
+  const assessment = state.assessment
+  if (choice === 'browse' && (step === 'assessment_intro' || step === 'assessment_pending')) {
+    return move(state, choice, { step: 'comparison' })
+  }
+  if (step === 'assessment_intro' && choice === 'start_assessment') {
+    if (assessment.status !== 'not_started' && assessment.status !== 'in_progress') {
+      return move(state, choice, proceed(state, pathway))
+    }
+    return move({ ...state, assessment: { status: 'in_progress' } }, choice, nextAssessmentQuestion(state, pathway))
+  }
+  if (step === 'assessment_submit' && choice === 'submit_assessment') {
+    if (assessment.status !== 'in_progress') return move(state, choice, proceed(state, pathway))
+    return move({ ...state, assessment: { status: 'pending', submitted: clinicalContext(state), checked: false } },
+      choice, { step: 'assessment_pending', pathway })
+  }
+  if (step === 'assessment_result' && choice === 'continue') {
+    if (assessment.status !== 'result_available' && assessment.status !== 're_review_needed') return state
+    const next = reviewDestination(state) ? { step: 'options', pathway, reviewing: true } as const : accessStep(state, pathway, false)
+    return move(state, choice, next)
+  }
+  return state
 }
 
 export function transition(state: FlowState, action: FlowAction): FlowState {
-  if (action.type === 'fixture') return Object.hasOwn(fixtures, action.fixture) ? initialFlow(action.fixture) : state
-  if (action.type === 'reset') return initialFlow(state.fixture)
-  if (getFixture(state.fixture).urgent) return state
-  if (action.type === 'back') return state.cursor > 0 ? { ...state, cursor: state.cursor - 1 } : state
-
   const visit = currentVisit(state)
-  if (action.type === 'feedback') {
-    if (visit.step !== 'options' || !feedbackChoices.some(({ id }) => id === action.choice)) return state
-    const history = state.history.slice()
-    history[state.cursor] = { ...visit, feedback: action.choice }
-    return { ...state, history }
+  const { step, pathway, reviewing } = visit
+  if (action.type === 'reset') return initialFlow(step === 'urgent')
+  if (step === 'urgent') return state
+  if (action.type === 'assessment_review_response') {
+    const assessment = state.assessment
+    if (step !== 'assessment_pending' || !pathway || assessment.status !== 'pending') return state
+    return action.finding
+      ? move({ ...state, assessment: { status: 'result_available', submitted: assessment.submitted, finding: action.finding } },
+          'check_assessment', { step: 'assessment_result', pathway })
+      : assessment.checked ? state : { ...state, assessment: { ...assessment, checked: true } }
   }
-  if (action.type === 'defer' || action.type === 'profile') {
+  if (action.type === 'back') {
+    if (state.cursor === 0) return state
+    // The assessment lifecycle is independent of history. Skip stale review stages when going back.
+    let cursor = state.cursor - 1
+    while (cursor > 0 && state.history[cursor].step === 'assessment_pending' && state.assessment.status !== 'pending') cursor--
+    return { ...state, cursor }
+  }
+
+  if (action.type === 'feedback' || action.type === 'profile') {
     const destination = getDestination(state)
     if (!destination) return state
-    let updated: Visit
-    if (action.type === 'defer') {
-      if (visit.step !== 'options' || visit.deferred) return state
-      updated = { ...visit, deferred: true }
-    } else {
-      const options = action.field === 'cbtReason'
-        ? visit.step === 'options' && destination === 'cbt' ? cbtReason.choices : []
-        : visit.step === 'learn' || (visit.step === 'options' && visit.deferred)
-          ? getBarriers(getLearningPathway(state) ?? destination, answerId(state, 'impact')).choices : []
-      if (visit[action.field] === action.choice || !options.some(({ id }) => id === action.choice)) return state
-      updated = { ...visit, [action.field]: action.choice }
-    }
+    const update = action.type === 'feedback'
+      ? step === 'options' && visit.feedback !== action.choice && feedbackChoices.some(({ id }) => id === action.choice) ? { feedback: action.choice } : undefined
+      : (step === 'learn' || step === 'deferred') && visit.barrier !== action.choice &&
+        getBarriers(destination, getSignals(state).impact).choices.some(({ id }) => id === action.choice) ? { barrier: action.choice } : undefined
+    if (!update) return state
     const history = state.history.slice()
-    history[state.cursor] = updated
+    history[state.cursor] = { ...visit, ...update }
     return { ...state, history }
   }
+  if (action.type === 'defer') {
+    return (step === 'options' || step === 'learn') && pathway
+      ? move(state, 'defer', { step: 'deferred', pathway, reviewing }) : state
+  }
+
   const question = getQuestion(state)
-  if (action.type === 'multiple') {
-    if (!question?.multiple || (action.choices.length > 1 &&
-      action.choices.some((id) => question.exclusive?.includes(id)))) return state
-    const answer = question.choices.filter(({ id }) => action.choices.includes(id)).map(({ id }) => id)
-    return answer.length > 0 && answer.length === action.choices.length ? advance(state, answer) : state
+  if (question) {
+    if (action.type === 'skip') return question.optional ? answerQuestion(state, null) : state
+    if (action.type === 'multiple') {
+      if (!question.multiple || (action.choices.length > 1 && action.choices.some((id) => question.exclusive?.includes(id)))) return state
+      const answer = question.choices.filter(({ id }) => action.choices.includes(id)).map(({ id }) => id)
+      return answer.length > 0 && answer.length === action.choices.length ? answerQuestion(state, answer) : state
+    }
+    return !question.multiple && question.choices.some(({ id }) => id === action.choice)
+      ? answerQuestion(state, action.choice) : state
   }
-  if (action.type === 'skip_context') {
-    return canSkipOptionalContext(state) ? advance(state, null, 'support') : state
+  if (action.type !== 'answer') return state
+  const { choice } = action
+  if (step === 'welcome' && entryChoices.some(({ id }) => id === choice)) {
+    return move(state, choice, { step: choice === 'guided' ? 'intent' : 'comparison' })
   }
-  if (action.type === 'skip') return question?.optional ? advance(state, null) : state
-  if (question?.multiple) return state
-  return getChoices(state).some(({ id }) => id === action.choice) ? advance(state, action.choice) : state
+  if (step === 'comparison') {
+    if (choice === 'guided') return move(state, choice, { step: 'intent' })
+    if (isPathway(choice)) return move(state, choice, { step: 'options', pathway: choice })
+  }
+  if (!pathway) return state
+  if ((step === 'options' || step === 'learn' || step === 'deferred' || step === 'handoff') && choice === 'compare') {
+    return move(state, choice, { step: 'comparison' })
+  }
+  if (step === 'options' && choice === 'learn') return move(state, choice, { step: 'learn', pathway, reviewing })
+  if ((step === 'options' || step === 'learn') && choice === 'proceed') return move(state, choice, proceed(state, pathway, reviewing))
+  if (step === 'deferred' && choice === 'return') return move(state, choice, { step: 'options', pathway, reviewing })
+  if (step === 'deferred' && choice === 'finish') return move(state, choice, { step: 'finished', pathway })
+  if (step === 'handoff') {
+    const destination = getDestination(state)
+    if (destination && (reviewing ? isReview(destination) : state.assessment.status === 'result_available' && !reviewDestination(state)) &&
+        getHandoffChoices(destination, getSignals(state)).some(({ id }) => id === choice)) {
+      return move(state, choice, { step: 'complete', pathway, reviewing })
+    }
+    return state
+  }
+  return assessmentAction(state, choice, pathway)
 }

@@ -1,236 +1,230 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getHandoffChoices, pathwayChoices } from '../.test-build/care.js'
 import {
-  currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
-  getLearningPathway, getQuestion, getSignals, initialFlow, transition,
+  currentVisit, getConfirmedAnswer, getDestination, getIntakeSummary, getSignals, initialFlow, transition,
 } from '../.test-build/onboarding.js'
 
-const answer = (state, choice) => Array.isArray(choice)
-  ? transition(state, { type: 'multiple', choices: choice })
-  : transition(state, { type: 'answer', choice })
-const apply = (state, fixture) => transition(state, { type: 'fixture', fixture })
-const skip = (state) => transition(state, { type: 'skip' })
-const back = (state) => transition(state, { type: 'back' })
-const profile = (state, field, choice) => transition(state, { type: 'profile', field, choice })
+const answer = (choice) => ({ type: 'answer', choice })
+const multiple = (...choices) => ({ type: 'multiple', choices })
+const skip = { type: 'skip' }
+const back = { type: 'back' }
+const review = (finding) => ({ type: 'assessment_review_response', finding })
+const send = (state, ...actions) => actions.reduce((flow, action) => transition(flow, typeof action === 'string' ? answer(action) : action), state)
+const start = (...actions) => send(initialFlow(), ...actions)
 const step = (state) => currentVisit(state).step
-const walk = (state, ...choices) => choices.reduce(answer, state)
 
-function prefilledUntil(fixture, target) {
-  let state = answer(initialFlow(fixture), 'guided')
-  for (let i = 0; i < 20 && step(state) !== target; i++) {
-    const selected = getDefaultAnswer(state)
-    const next = selected === undefined && getQuestion(state)?.optional ? skip(state) : answer(state, selected ?? 'continue')
-    assert.notEqual(next, state, `No fixture answer for ${step(state)}`)
-    state = next
-  }
-  assert.equal(step(state), target)
-  return state
+function pending(pathway = 'cbt') {
+  return start('explore', pathway, 'proceed', 'start_assessment', multiple('prefer_not'), 'submit_assessment')
 }
 
-test('benefits intent stays short and never bypasses assessment or reviewed care', () => {
-  for (const [fixture, destination] of [['independent', undefined], ['review', 'review']]) {
-    const assessment = walk(initialFlow(fixture), 'guided', 'benefits')
-    assert.deepEqual(assessment.history.map(({ step }) => step), ['welcome', 'intent', 'assessment'])
-    assert.equal(skip(assessment), assessment)
-    assert.equal(answer(assessment, 'proceed'), assessment)
-    assert.equal(getDestination(assessment), undefined)
-    const care = answer(assessment, 'continue')
-    assert.equal(step(care), destination ? 'options' : 'comparison')
-    assert.equal(getDestination(care), destination)
-  }
+function primary() {
+  return start('guided', 'independent', 'independence', 'proceed', 'start_assessment',
+    multiple('work_stress', 'anxiety'), 'substantial', multiple('cbt'), 'insufficient', 'submit_assessment')
+}
+
+test('new enrollment starts with unknown answers and no clinical result', () => {
+  const initial = initialFlow()
+  assert.deepEqual(initial.assessment, { status: 'not_started' })
+  assert.equal(getSignals(initial).intent, undefined)
+  assert.equal(getSignals(initial).readiness, undefined)
+  assert.equal(getSignals(initial).preference, undefined)
+  assert.deepEqual(getIntakeSummary(initial), [])
+  assert.equal(send(initial, review('psychiatric_review')), initial)
 })
 
-test('CBT-first members get a goal question and a clear goal reaches assessment in two questions', () => {
-  const goal = walk(initialFlow('independent'), 'guided', 'independent')
-  assert.equal(step(goal), 'goal')
-  assert.match(getQuestion(goal).choices[0].label, /Find a tool/)
-  assert.equal(skip(goal), goal)
-  const assessment = answer(goal, 'resource')
-  assert.equal(step(assessment), 'assessment')
-  assert.equal(getDestination(assessment), undefined)
-  assert.equal(skip(assessment), assessment)
-  const options = answer(assessment, 'continue')
-  assert.equal(getDestination(options), 'cbt')
-  assert.equal(getSignals(options).preference, undefined)
-  assert.equal(getAssessment(options).changed, false)
-  assert.equal(getDestination(walk(goal, 'talk', 'continue')), 'therapy')
-  assert.equal(step(walk(goal, 'benefits', 'continue')), 'comparison')
-})
-
-test('unsure members get guidance and optional discovery only when they want help deciding', () => {
-  const goal = walk(initialFlow('unsure'), 'guided', 'unsure')
-  assert.equal(step(goal), 'goal')
-  assert.equal(step(answer(goal, 'talk')), 'assessment')
-  assert.equal(getDestination(walk(goal, 'talk', 'continue')), 'therapy')
-  const focus = answer(goal, 'orientation')
-  assert.equal(step(focus), 'goal_detail')
-  assert.equal(getQuestion(focus).optional, true)
-  for (const [detail, destination] of [['resource_preview', 'cbt'], ['therapy_preview', 'therapy'], ['access_cost', undefined]]) {
-    const options = walk(focus, detail, 'continue')
-    assert.equal(getSignals(options).goalDetail, detail)
-    assert.equal(getDestination(options), destination)
-    assert.equal(getAssessment(options).status, 'unknown')
-  }
-  const comparison = answer(skip(focus), 'continue')
+test('direct comparison, each card and learning stay educational until proceeding', () => {
+  const comparison = start('explore')
   assert.equal(step(comparison), 'comparison')
-  assert.equal(getSignals(comparison).goal, 'orientation')
-  assert.equal(getDestination(answer(comparison, 'cbt')), 'cbt')
-})
-
-test('care cards qualify the sample free benefit, variable costs and referral requirements', () => {
-  const [cbt, therapy, medication] = pathwayChoices
-  assert.match(cbt.access, /no cost in this sample benefit/)
-  assert.match(therapy.access, /coverage and any copay/)
-  assert.match(medication.access, /requires a referral from your Marvin therapist/)
-  assert.match(medication.access, /coverage and any copay/)
-  assert.match(medication.commitment, /Continue Marvin therapy/)
-})
-
-test('therapy asks only provider context before assessment and selects the right fulfillment', () => {
-  for (const [provider, destination, action] of [
-    ['none', 'therapy', 'saturday'],
-    ['marvin', 'existing_therapy', 'contact_marvin_therapist'],
-    ['outside', 'existing_therapy', 'contact_current_therapist'],
-    ['current_unsure', 'existing_therapy', 'contact_current_therapist'],
-    ['prefer_not', 'therapy', 'midweek'],
-  ]) {
-    const assessment = walk(initialFlow('therapy'), 'guided', 'therapy', provider)
-    assert.deepEqual(assessment.history.map(({ step }) => step), ['welcome', 'intent', 'therapy_context', 'assessment'])
-    const options = answer(assessment, 'continue')
-    assert.equal(getDestination(options), destination)
-    const done = walk(options, 'proceed', action)
-    assert.equal(step(done), 'complete')
-    assert.equal(getActionKind(done), 'access')
-  }
-})
-
-test('short medication questions distinguish current medication and referral access', () => {
-  const access = walk(initialFlow('medication'), 'guided', 'medication', 'access', 'none')
-  assert.deepEqual(access.history.map(({ step }) => step), ['welcome', 'intent', 'medication', 'therapy_context', 'assessment'])
-  assert.equal(getAssessment(access).status, 'unknown')
-  const handoff = walk(access, 'continue', 'proceed')
-  assert.equal(answer(handoff, 'saturday'), handoff)
-  assert.equal(answer(handoff, 'ask_marvin_therapist'), handoff)
-  assert.equal(step(answer(handoff, 'ask_health_plan')), 'complete')
-
-  const current = walk(initialFlow('medication'), 'guided', 'medication', 'current')
-  assert.deepEqual(current.history.map(({ step }) => step), ['welcome', 'intent', 'medication', 'assessment'])
-  assert.equal(step(walk(current, 'continue', 'proceed', 'ask_current_prescriber')), 'complete')
-})
-
-test('comparison leads with pathway value and asks for operational context only on proceeding', () => {
-  const comparison = walk(initialFlow('unsure'), 'explore', 'continue')
   assert.equal(getDestination(comparison), undefined)
-  const therapy = answer(comparison, 'therapy')
-  assert.equal(step(therapy), 'options')
-  assert.equal(getSignals(therapy).preference, 'therapy')
-  assert.equal(step(answer(therapy, 'learn')), 'learn')
-  assert.equal(step(walk(therapy, 'proceed', 'marvin', 'contact_marvin_therapist')), 'complete')
-  const medication = walk(comparison, 'medication_management', 'proceed')
-  assert.equal(step(medication), 'medication')
-  const done = walk(medication, 'access', 'marvin', 'ask_marvin_therapist')
-  assert.equal(step(done), 'complete')
-})
-
-test('latest informed preference overrides intent while reported providers shape fulfillment', () => {
-  const options = walk(initialFlow('therapy'), 'guided', 'therapy', 'marvin', 'continue')
-  const cbt = walk(options, 'compare', 'cbt')
-  assert.equal(step(cbt), 'options')
-  assert.equal(getDestination(cbt), 'cbt')
-  assert.equal(getSignals(cbt).preference, 'cbt')
-  const medication = walk(cbt, 'compare', 'medication_management', 'proceed', 'access')
-  assert.equal(step(medication), 'handoff')
-  assert.ok(getHandoffChoices('medication_management', getSignals(medication))
-    .some(({ id }) => id === 'ask_marvin_therapist'))
-})
-
-test('readiness actions and optional profile responses do not block the next action', () => {
-  const options = prefilledUntil('independent', 'options')
-  assert.equal(getSignals(options).readiness, undefined)
-  assert.equal(profile(options, 'barrier', 'time'), options)
-  const reason = profile(options, 'cbtReason', 'cost')
-  assert.equal(step(reason), 'options')
-  assert.equal(getSignals(reason).cbtReason, 'cost')
-  const later = transition(reason, { type: 'defer' })
-  assert.equal(getSignals(later).readiness, 'browsing')
-  assert.equal(transition(later, { type: 'defer' }), later)
-  const withBarrier = profile(later, 'barrier', 'time')
-  assert.equal(getSignals(withBarrier).barrier, 'time')
-  const learn = answer(withBarrier, 'learn')
-  assert.equal(getSignals(learn).readiness, 'need_info')
-  const handoff = answer(profile(learn, 'barrier', 'access_cost'), 'proceed')
-  assert.equal(getSignals(handoff).readiness, 'ready')
-  assert.equal(getSignals(handoff).barrier, 'access_cost')
-  assert.equal(getSignals(handoff).cbtReason, 'cost')
-  assert.equal(getActionKind(answer(handoff, 'open_resource')), 'education')
-  assert.equal(step(walk(options, 'proceed', 'open_resource')), 'complete')
-})
-
-test('review scenarios retain detailed context and clinical precedence with distinct handoffs', () => {
-  assert.equal(initialFlow().fixture, 'review')
-  for (const [fixture, provider, action] of [
-    ['review', undefined, 'request_review'],
-    ['review_existing', 'marvin', 'request_marvin_review'],
-  ]) {
-    const assessment = prefilledUntil(fixture, 'assessment')
-    assert.equal(getSignals(assessment).provider, provider)
-    assert.equal(getSignals(assessment).frequency, 'most_days')
-    assert.equal(getSignals(assessment).helpfulness, 'insufficient')
-    assert.ok(getIntakeSummary(assessment).some(({ label }) => label === 'Daily-life impact'))
-    assert.equal(getAssessment(assessment).status, 'psychiatric_review')
-    const options = walk(assessment, 'continue', 'cbt')
-    assert.equal(getDestination(options), 'review')
-    assert.equal(getSignals(options).preference, 'cbt')
-    const alternate = walk(options, 'compare', 'medication_management')
-    assert.equal(getLearningPathway(alternate), 'medication_management')
-    assert.equal(answer(alternate, 'proceed'), alternate)
-    assert.equal(step(walk(alternate, 'return_priority', 'proceed', action)), 'complete')
+  for (const pathway of ['cbt', 'therapy', 'medication_management']) {
+    const overview = send(comparison, pathway)
+    const learning = send(overview, 'learn')
+    assert.equal(step(overview), 'options')
+    assert.equal(getDestination(overview), pathway)
+    assert.equal(getSignals(overview).preference, undefined)
+    assert.equal(step(learning), 'learn')
+    assert.equal(getSignals(learning).readiness, 'need_info')
+    assert.deepEqual(learning.assessment, { status: 'not_started' })
+    assert.equal(step(send(learning, 'proceed')), 'assessment_intro')
+    assert.equal(send(learning, 'submit_assessment', review('psychiatric_review')), learning)
   }
+  assert.equal(step(send(comparison, 'guided')), 'intent')
 })
 
-test('edited detailed context flags re-review and the original result remains as recorded', () => {
-  const duration = prefilledUntil('review', 'duration')
-  const edited = walk(duration, 'under_month', 'most_days', 'substantial', ['cbt'], 'insufficient', 'unsure')
-  assert.equal(step(edited), 'assessment')
-  const original = getAssessment(prefilledUntil('review', 'assessment'))
-  assert.deepEqual(getAssessment(edited), { ...original, changed: true })
-  assert.equal(getDestination(walk(edited, 'continue', 'therapy')), 'review')
-  assert.equal(getAssessment(prefilledUntil('unsure', 'assessment')).status, 'unknown')
+test('intent alone selects the educational branch across all five choices', () => {
+  const expected = {
+    independent: 'motivation', therapy: 'options', medication: 'options', unsure: 'concerns', benefits: 'comparison',
+  }
+  for (const [intent, question] of Object.entries(expected)) {
+    const state = start('guided', intent)
+    assert.equal(step(state), question)
+    assert.equal(state.assessment.status, 'not_started')
+    assert.equal(getSignals(state).intent, intent)
+    assert.equal(getSignals(state).provider, undefined)
+  }
+  assert.equal(getDestination(start('guided', 'independent', skip)), 'cbt')
+  assert.equal(getSignals(start('guided', 'independent', 'cost')).motivation, 'cost')
 })
 
-test('detailed intake selection and skip retain exclusive choices and the assessment gate', () => {
-  const concerns = walk(initialFlow('review'), 'guided', 'independent', 'resource')
-  assert.equal(answer(concerns, ['work_stress', 'prefer_not']), concerns)
-  assert.equal(answer(concerns, ['sleep', 'sleep']), concerns)
-  const duration = answer(concerns, ['anxiety', 'work_stress'])
-  const support = transition(duration, { type: 'skip_context' })
+test('unsure discovery uses a stated goal and reuses confirmed concerns during assessment', () => {
+  const discovery = start('explore', 'guided', 'unsure', multiple('sleep'))
+  assert.equal(step(discovery), 'goal')
+  assert.equal(step(send(discovery, 'orientation')), 'comparison')
+  assert.equal(getDestination(send(discovery, 'talk')), 'therapy')
+  const assessment = send(discovery, 'resource', 'proceed', 'start_assessment')
+  assert.equal(step(assessment), 'impact')
+  assert.deepEqual(getIntakeSummary(assessment), [{ label: 'Concerns', value: 'Trouble sleeping or resting' }])
+  const withheld = start('guided', 'unsure', multiple('prefer_not'), 'orientation', 'cbt', 'proceed', 'start_assessment')
+  assert.equal(step(withheld), 'assessment_submit')
+  assert.deepEqual(getIntakeSummary(withheld), [])
+})
+
+test('assessment transitions require start, committed context, submission and reviewer response', () => {
+  const intro = start('guided', 'independent', 'independence', 'proceed')
+  assert.equal(step(intro), 'assessment_intro')
+  assert.equal(intro.assessment.status, 'not_started')
+  const progress = send(intro, 'start_assessment')
+  assert.equal(progress.assessment.status, 'in_progress')
+  assert.equal(send(progress, review('psychiatric_review')), progress)
+  const submitted = primary()
+  assert.equal(submitted.assessment.status, 'pending')
+  assert.equal('finding' in submitted.assessment, false)
+  assert.equal(send(submitted, 'continue', 'request_review'), submitted)
+  const result = send(submitted, review('psychiatric_review'))
+  assert.equal(step(result), 'assessment_result')
+  assert.equal(result.assessment.finding, 'psychiatric_review')
+  assert.equal(getDestination(send(result, 'continue')), 'review')
+  assert.equal(result.assessment.submitted.helpfulness, 'insufficient')
+})
+
+test('pending without a reviewer response can keep browsing and cannot activate', () => {
+  const waiting = send(pending(), review())
+  assert.equal(waiting.assessment.status, 'pending')
+  assert.equal(waiting.assessment.checked, true)
+  assert.equal(step(send(waiting, 'browse', 'therapy', 'learn')), 'learn')
+  const resume = send(waiting, 'browse', 'therapy', 'proceed')
+  assert.equal(step(resume), 'assessment_pending')
+  assert.equal(send(resume, 'continue', 'midweek'), resume)
+  assert.equal(send(resume, review()), resume)
+})
+
+test('ordinary Back navigation keeps a released finding and revisits submission without submitting twice', () => {
+  const result = send(primary(), review('psychiatric_review'))
+  const summary = send(result, back)
+  assert.equal(step(summary), 'assessment_submit')
+  assert.equal(summary.assessment, result.assessment)
+  assert.equal(send(summary, 'submit_assessment').assessment, result.assessment)
+  const options = send(result, 'continue', 'compare', 'cbt')
+  assert.equal(getDestination(options), 'cbt')
+  assert.equal(step(send(options, 'proceed')), 'assessment_result')
+})
+
+test('material edits flag re-review without changing the original finding or snapshot', () => {
+  const result = send(primary(), review('psychiatric_review'))
+  const impact = send(result, back, back, back, back)
+  assert.equal(step(impact), 'impact')
+  assert.equal(getConfirmedAnswer(impact), 'substantial')
+  const edited = send(impact, 'little')
+  assert.equal(edited.assessment.status, 're_review_needed')
+  assert.equal(edited.assessment.finding, 'psychiatric_review')
+  assert.equal(edited.assessment.submitted.impact, 'substantial')
+  assert.equal(getSignals(edited).helpfulness, undefined)
+  const updated = send(edited, multiple('none'), 'submit_assessment', 'continue')
+  assert.equal(getDestination(updated), 're_review')
+  assert.equal(step(send(updated, 'proceed', 'none', 'request_updated_review')), 'complete')
+})
+
+test('editing a pending submission invalidates it and requires a fresh submission', () => {
+  const impact = send(primary(), back, back, back, back)
+  assert.equal(step(impact), 'impact')
+  const revised = send(impact, skip, multiple('none'))
+  assert.equal(step(revised), 'assessment_submit')
+  assert.equal(revised.assessment.status, 'in_progress')
+  assert.equal(send(revised, review('psychiatric_review')), revised)
+  const resubmitted = send(revised, 'submit_assessment')
+  assert.equal(resubmitted.assessment.status, 'pending')
+  assert.equal(resubmitted.assessment.submitted.impact, undefined)
+  assert.deepEqual(resubmitted.assessment.submitted.support, ['none'])
+})
+
+test('an intent edit clears downstream answers but does not create a clinical record', () => {
+  const overview = start('guided', 'independent', 'cost')
+  const edited = send(overview, back, back, 'therapy')
+  assert.equal(getDestination(edited), 'therapy')
+  assert.equal(getSignals(edited).motivation, undefined)
+  assert.equal(edited.assessment.status, 'not_started')
+})
+
+test('providers are asked only at access and change fulfillment without blocking education', () => {
+  const result = send(pending('therapy'), review('reviewed_no_followup'), 'continue')
+  assert.equal(step(result), 'therapy_context')
+  for (const relationship of ['marvin', 'outside', 'current_unsure']) {
+    const handoff = send(result, relationship)
+    assert.equal(getDestination(handoff), 'existing_therapy')
+    assert.equal(step(send(handoff, 'ask_about_therapy_change')), 'complete')
+  }
+  const unknown = send(result, 'prefer_not')
+  assert.equal(getSignals(unknown).provider, undefined)
+  assert.equal(getDestination(unknown), 'therapy')
+  assert.equal(step(send(unknown, 'midweek')), 'complete')
+  const prior = send(primary(), review('psychiatric_review'), 'continue', 'proceed', 'marvin')
+  assert.equal(step(send(prior, 'request_marvin_review')), 'complete')
+  assert.equal(step(send(prior, 'request_review')), 'handoff')
+})
+
+test('medication uses just-in-time context and referral options rather than direct scheduling', () => {
+  const access = send(pending('medication_management'), review('reviewed_no_followup'), 'continue')
+  assert.equal(step(access), 'medication')
+  const handoff = send(access, 'current', 'marvin')
+  assert.equal(getDestination(handoff), 'medication_management')
+  assert.equal(send(handoff, 'midweek'), handoff)
+  assert.equal(step(send(handoff, 'ask_current_prescriber')), 'complete')
+  assert.equal(step(send(handoff, 'ask_marvin_therapist')), 'complete')
+})
+
+test('defer provides resume, comparison and a session exit without activation', () => {
+  const overview = start('explore', 'cbt')
+  const deferred = send(overview, { type: 'defer' }, { type: 'profile', choice: 'time' })
+  assert.equal(step(deferred), 'deferred')
+  assert.equal(getSignals(deferred).barrier, 'time')
+  assert.equal(getSignals(deferred).readiness, 'browsing')
+  assert.equal(step(send(deferred, 'return')), 'options')
+  assert.equal(step(send(deferred, 'compare')), 'comparison')
+  assert.equal(step(send(deferred, 'finish')), 'finished')
+  assert.equal(step(send(deferred, 'finish', back)), 'deferred')
+  assert.equal(deferred.assessment.status, 'not_started')
+})
+
+test('urgent override rejects all member actions and reset clears clinical and access state', () => {
+  const urgent = initialFlow(true)
+  assert.equal(step(urgent), 'urgent')
+  for (const action of ['explore', 'guided', back, skip, review('psychiatric_review'), { type: 'defer' }]) {
+    assert.equal(send(urgent, action), urgent)
+  }
+  assert.equal(step(send(urgent, { type: 'reset' })), 'urgent')
+  const complete = send(pending(), review('reviewed_no_followup'), 'continue', 'open_resource')
+  assert.equal(getSignals(complete).finalAction, 'open_resource')
+  assert.deepEqual(send(complete, { type: 'reset' }), initialFlow())
+})
+
+test('required choices, exclusive responses and option actions cannot be bypassed', () => {
+  const concerns = start('guided', 'unsure')
+  assert.equal(send(concerns, skip), concerns)
+  assert.equal(send(concerns, multiple('sleep', 'prefer_not')), concerns)
+  const support = start('explore', 'cbt', 'proceed', 'start_assessment', multiple('sleep'), skip)
   assert.equal(step(support), 'support')
-  assert.equal(getSignals(support).frequency, undefined)
-  assert.equal(answer(support, ['cbt', 'none']), support)
-  assert.equal(answer(support, ['medication', 'prefer_not']), support)
-  const active = answer(support, ['medication', 'cbt', 'therapy'])
-  assert.deepEqual(getSignals(active).support, ['cbt', 'therapy', 'medication'])
-  assert.equal(step(walk(active, 'meeting', 'outside')), 'medication')
-  assert.equal(step(walk(support, ['none'])), 'assessment')
+  assert.equal(send(support, multiple('none', 'cbt')), support)
+  assert.equal(step(send(support, multiple('cbt', 'therapy'))), 'helpfulness')
+  const education = start('explore', 'cbt')
+  assert.equal(send(education, 'open_resource', 'submit_assessment', 'continue'), education)
 })
 
-test('urgent interrupts all ordinary entry and optional actions', () => {
-  const urgent = apply(prefilledUntil('review', 'options'), 'urgent')
-  for (const choice of ['guided', 'explore', 'continue', 'cbt', 'proceed']) assert.equal(answer(urgent, choice), urgent)
-  assert.equal(back(urgent), urgent)
-  assert.equal(skip(urgent), urgent)
-  assert.equal(profile(urgent, 'barrier', 'time'), urgent)
-  assert.equal(getAssessment(urgent), undefined)
-})
-
-test('back restores committed context and edits clear incompatible previews', () => {
-  const done = walk(prefilledUntil('therapy', 'options'), 'proceed', 'saturday')
-  assert.equal(currentVisit(back(done)).answer, 'saturday')
-  const context = back(back(back(back(done))))
-  assert.equal(step(context), 'therapy_context')
-  const changed = walk(context, 'marvin', 'continue')
-  assert.equal(getDestination(changed), 'existing_therapy')
-  assert.equal(getSignals(changed).finalAction, undefined)
-  assert.deepEqual(transition(done, { type: 'reset' }), initialFlow('therapy'))
+test('confirmed provider and assessment carry forward when exploring another pathway at handoff', () => {
+  const therapy = send(pending('therapy'), review('reviewed_no_followup'), 'continue', 'marvin')
+  const education = send(therapy, 'compare', 'medication_management')
+  assert.equal(getDestination(education), 'medication_management')
+  const referral = send(education, 'proceed', 'continue', 'access')
+  assert.equal(step(referral), 'handoff')
+  assert.equal(getSignals(referral).provider, 'marvin')
+  assert.equal(step(send(referral, 'ask_marvin_therapist')), 'complete')
 })

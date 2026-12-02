@@ -1,16 +1,16 @@
 # Backlog
-The final progressive profiling flow, M4 inspector and M5 packaging are complete. All other stories remain pending unless noted below.
+The post-enrollment flow correction, local inspector and M5 packaging are complete. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
 | Done through M4 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
-| Done | ONB-02–ONB-09 | CBT-first and unsure paths ask a goal, and only the open-ended goal offers optional discovery. Therapy and benefits stay short. The reviewed scenarios retain conditional deeper intake. Both entries use the assessment. Readiness comes from pathway actions and CBT motivation remains optional. |
-| Done | TRI-01–TRI-09 | Seven fixtures, neutral comparison, access and commitment copy, unknown status, reviewed-result precedence, re-review, pathway-specific provider access and optional feedback. |
+| Done | ONB-02–ONB-09 | Direct comparison shows education immediately. Guided discovery branches on member intent. Optional CBT motivation and the unsure goal shape education. Assessment starts only when a member proceeds to access. |
+| Done | TRI-01–TRI-09 | Seven demo scenarios, explicit assessment lifecycle, pending and re-review handling, clinical and urgent precedence, just-in-time provider context, and optional feedback. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
-| Done through M4 | QA-01–QA-05 | Flow and event tests cover re-review, provider fulfillment, checkbox exclusivity, action categories and run reset. |
-| Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to care options, first interaction, and simulated activation by scenario. |
+| Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. Browser tests checked pointer and keyboard focus. |
+| Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to first useful care information, first interaction, assessment submission and simulated activation by scenario. |
 | Done | DOC-01–DOC-04 | README, spec, prompt diary, production limitations and private Sites release included. |
 
 

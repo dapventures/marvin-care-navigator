@@ -221,3 +221,36 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Added an intent-based goal question and optional focused discovery. Preserved short therapy and benefits journeys, the simulated assessment gate and urgent override. Clarified sample CBT entitlement, variable clinical costs and therapist-led referral. Added three timing measures and documented production limitations.
 
 **Verification.** All 22 automated tests and the production build passed. Browser QA exercised CBT education and resource activation, the unsure skip and comparison, and a clinical context edit followed by an urgent scenario switch. See [M5 evidence](TEST_PLAN.md#m5-final-evidence).
+
+### PD-017 — Correct post-enrollment decision architecture (2026-12-02, full prompt)
+
+> I found a fundamental context issue in the current flow. Clicking Compare support options on the welcome screen immediately shows a clinician reviewed assessment even though the member hasn't shared anything. This wouldn't make sense in a real product.
+>
+> I want to correct the underlying decision architecture, not just the copy.
+>
+> Treat this as a newly enrolled member entering Marvin after signup. Member intent, concerns, clinical assessment status, readiness and service preference should start unknown unless explicitly provided through a verified existing record.
+>
+> Separate demo fixtures from actual navigation logic. Fixtures can provide fictional responses and simulated clinical outcomes but shouldn't automatically determine which questions appear or make an assessment result available.
+>
+> Make these changes:
+>
+> 1. Compare support options should immediately show educational cards for CBT, therapy and medication management. No assessment or intake summary just for browsing. Include a Help me decide action that enters guided discovery.
+> 2. Guided discovery should start with initial intent. Remove repetitive questions. For CBT-first members ask what appeals to them about independent support, such as preference, readiness, cost, time or complementary care. For unsure members ask relevant concerns and what they're hoping to accomplish.
+> 3. Show useful care information early. Defer provider questions, access requirements and optional barriers until they are relevant to the selected action. Preserve all applicable clinical and safety requirements.
+> 4. Introduce explicit assessment states: not started, in progress, submitted or pending, result available and re-review needed. A new member cannot have a clinical result simply from clicking a navigation button. Release fictional results only after the corresponding simulated assessment process or an explicitly established prior clinical record.
+> 5. The main demo should start with a new member who wants CBT, progresses through relevant discovery and applicable assessment, then receives a simulated clinical finding indicating further psychiatric review. Don't invent clinical scoring or imply the guide diagnoses or recommends medication.
+> 6. Review all screens for whether we actually have the information we're presenting at that point. Reuse confirmed answers. Unknown or skipped information must remain unknown.
+> 7. Make readiness and barriers contextual. Maybe later should have a meaningful defer or exit experience. Existing provider relationships should inform access without unnecessarily restricting other options.
+> 8. Fix the large heading focus outline during ordinary pointer navigation while preserving visible keyboard focus and accessibility.
+>
+> Audit every possible transition including direct comparison, guided discovery, changing answers, assessment pending, existing care and reset. Replace existing tests that enforce unrealistic assessment behavior.
+>
+> Keep the current design system, analytics inspector and architecture where possible. Update the flow spec with a state transition table, exact screen copy, required context and purpose for every question.
+>
+> Measure time to first useful care information separately from assessment completion and simulated pathway activation. Don't count educational clicks or mock actions as revenue.
+>
+> Implement the corrections, run the journey tests, update the prompt diary and production limitations, commit to Github and release the existing Site. No additional product features.
+
+**Output.** Direct education, intent-driven discovery and an explicit assessment lifecycle replace the original fixture-led routing. The sample reviewer can respond only after submission. Confirmed context is reused, material changes flag or invalidate prior review state, and therapist relationships shape fulfillment. Maybe later offers a return or exit. The inspector separately measures access to useful information, assessment submission and simulated activation.
+
+**Verification.** See [post-enrollment transition audit](TEST_PLAN.md#post-enrollment-transition-audit).

@@ -1,7 +1,8 @@
 import { type Destination } from './care.js'
-import type { Answer, AssessmentStatus, FixtureId } from './guide.js'
+import type { Answer, AssessmentFinding } from './guide.js'
+import { fixtures, getFixture, type FixtureId } from './fixtures.js'
 import {
-  currentVisit, getAssessment, getDestination, getQuestion, getSignals, initialFlow, transition,
+  currentVisit, getDestination, getQuestion, getSignals, initialFlow, transition,
   type FlowAction, type FlowState,
 } from './onboarding.js'
 
@@ -19,7 +20,7 @@ type Category = keyof typeof categoryLabels
 type Step = ReturnType<typeof currentVisit>['step']
 type EventName =
   | 'discovery_started' | 'question_viewed' | 'response_selected' | 'answer_changed'
-  | 'optional_skipped' | 'screening_result_viewed' | 'discovery_completed' | 'options_presented'
+  | 'optional_skipped' | 'assessment_started' | 'assessment_submitted' | 'screening_result_viewed' | 'options_presented'
   | 'option_selected' | 'mock_handoff' | 'relevance_feedback' | 'safety_override'
   | 'reset' | 'demo_fixture_changed' | 'first_interaction' | 'profile_answered' | 'action_deferred'
 
@@ -35,28 +36,30 @@ export type AnalyticsEvent = {
   phase?: 'opened' | 'completed'
   direction?: 'forward' | 'back'
   fixture?: FixtureId
-  assessment?: AssessmentStatus
+  assessment?: AssessmentFinding
   reReview?: boolean
   readiness?: 'ready' | 'need_info' | 'browsing'
-  profileField?: 'barrier' | 'cbtReason'
 }
 
 export type RunMetrics = {
   questions: number
-  careOptionsMs?: number
+  usefulCareInfoMs?: number
+  assessmentCompletedMs?: number
   firstInteractionMs?: number
   pathwayActivationMs?: number
 }
 export type DemoState = {
   flow: FlowState
+  fixture: FixtureId
   sessionId: string
   events: readonly AnalyticsEvent[]
   metrics: Partial<Record<FixtureId, RunMetrics>>
 }
-export type DemoAction = { action: FlowAction; at: string; nextSessionId?: string }
+export type DemoCommand = Exclude<FlowAction, { type: 'assessment_review_response' }> | { type: 'fixture'; fixture: FixtureId }
+export type DemoAction = { action: DemoCommand; at: string; nextSessionId?: string }
 
 export function initialDemo(sessionId: string): DemoState {
-  return { flow: initialFlow(), sessionId, events: [], metrics: {} }
+  return { flow: initialFlow(), fixture: 'review', sessionId, events: [], metrics: {} }
 }
 
 function completionCategory(destination: Destination, action: string): Category {
@@ -82,14 +85,21 @@ function summarizeRun(events: readonly AnalyticsEvent[]): RunMetrics | undefined
     : undefined
   return {
     questions,
-    careOptionsMs: elapsed(events.find(({ name }) => name === 'options_presented')),
+    usefulCareInfoMs: elapsed(events.find(({ name }) => name === 'options_presented')),
+    assessmentCompletedMs: elapsed(events.find(({ name }) => name === 'assessment_submitted')),
     firstInteractionMs: elapsed(events[first]),
     pathwayActivationMs: elapsed(events.find(({ name, phase }) => name === 'mock_handoff' && phase === 'completed')),
   }
 }
 
 export function reduceDemo(state: DemoState, { action, at, nextSessionId }: DemoAction): DemoState {
-  const flow = transition(state.flow, action)
+  if (action.type === 'fixture' && !Object.hasOwn(fixtures, action.fixture)) return state
+  const fixture = action.type === 'fixture' ? action.fixture : state.fixture
+  const scenario = getFixture(fixture)
+  const flow = action.type === 'fixture' ? initialFlow(scenario.urgent)
+    : action.type === 'answer' && action.choice === 'check_assessment'
+      ? transition(state.flow, { type: 'assessment_review_response', finding: scenario.finding })
+      : transition(state.flow, action)
   if (flow === state.flow) return state
 
   const step = currentVisit(flow).step
@@ -97,12 +107,12 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
   const events: AnalyticsEvent[] = []
   if (action.type === 'fixture' || action.type === 'reset') {
     events.push(action.type === 'fixture'
-      ? { name: 'demo_fixture_changed', at, step, scope: 'demo', fixture: flow.fixture }
+      ? { name: 'demo_fixture_changed', at, step, scope: 'demo', fixture }
       : { name: 'reset', at, step, scope: 'demo' })
     if (step === 'urgent') events.push({ name: 'safety_override', at, step, scope: 'demo' })
     return {
-      flow, sessionId: nextSessionId ?? state.sessionId, events,
-      metrics: step === 'urgent' ? { ...state.metrics, [flow.fixture]: { questions: 0 } } : state.metrics,
+      flow, fixture, sessionId: nextSessionId ?? state.sessionId, events,
+      metrics: step === 'urgent' ? { ...state.metrics, [fixture]: { questions: 0 } } : state.metrics,
     }
   }
 
@@ -116,7 +126,7 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
     events.push({ name: 'action_deferred', scope: 'member', at, step, readiness: 'browsing' })
     if (waitingForInteraction) events.push({ name: 'first_interaction', scope: 'member', at, step, option: 'defer' })
   } else if (action.type === 'profile') {
-    events.push({ name: 'profile_answered', scope: 'member', at, step, option: action.choice, profileField: action.field })
+    events.push({ name: 'profile_answered', scope: 'member', at, step, option: action.choice })
   } else {
     const direction = action.type === 'back' ? 'back' : 'forward'
     const destination = getDestination(flow)
@@ -127,33 +137,32 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
     if (direction === 'forward') {
       const committed = flow.history[state.flow.cursor].answer
       if (prior.step === 'welcome') report('discovery_started', { step: prior.step, option: committed })
-      if (getQuestion(state.flow) || prior.step === 'assessment') {
-        const changed = prior.answer !== undefined && JSON.stringify(prior.answer) !== JSON.stringify(committed)
-        const skippedContext = action.type === 'skip_context' &&
-          state.flow.history[state.flow.cursor + 1]?.step !== 'support'
-        if (changed) {
+      if (getQuestion(state.flow)) {
+        if (prior.answer === undefined) {
+          report(committed === null ? 'optional_skipped' : 'response_selected', { step: prior.step, option: committed })
+        } else if (JSON.stringify(prior.answer) !== JSON.stringify(committed)) {
           report('answer_changed', { step: prior.step, previous: prior.answer, option: committed })
         }
-        if (skippedContext) {
-          report('optional_skipped', { step: prior.step, option: 'optional_context' })
-        } else if (prior.answer === undefined) {
-          report(committed === null ? 'optional_skipped' : 'response_selected', { step: prior.step, option: committed })
-        }
+      }
+      if (state.flow.assessment.status === 'not_started' && flow.assessment.status === 'in_progress') {
+        report('assessment_started', { scope: 'demo' })
+      }
+      if (state.flow.assessment.status === 'in_progress' && flow.assessment.status === 'pending') {
+        report('assessment_submitted', { scope: 'demo' })
       }
       if (prior.step === 'comparison' || prior.step === 'options' || prior.step === 'learn') {
-        const educational = prior.step === 'comparison' || committed === 'learn'
+        const educational = prior.step === 'comparison' || committed === 'learn' || committed === 'compare'
         report('option_selected', {
           step: prior.step, option: committed, destination,
           category: educational ? 'education' : undefined,
           readiness: committed === 'learn' ? 'need_info' : committed === 'proceed' ? 'ready' : undefined,
         })
-        if (committed !== 'return_priority' && waitingForInteraction) {
+        if (waitingForInteraction) {
           report('first_interaction', { step: prior.step, option: committed, destination })
         }
       }
       if (step === 'options' || step === 'comparison') {
-        if (!state.events.some(({ name }) => name === 'discovery_completed')) report('discovery_completed', { destination })
-        report('options_presented', { destination, category: step === 'comparison' ? 'education' : undefined })
+        report('options_presented', { destination })
       }
       if (step === 'handoff' && destination) {
         report('mock_handoff', {
@@ -169,10 +178,11 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
     }
 
     if (getQuestion(flow)) report('question_viewed', { direction })
-    if (step === 'assessment') {
-      const assessment = getAssessment(flow)
-      if (assessment) report('screening_result_viewed', {
-        scope: 'demo', direction, assessment: assessment.status, reReview: assessment.changed,
+    const { assessment } = flow
+    if (step === 'assessment_result' &&
+        (assessment.status === 'result_available' || assessment.status === 're_review_needed')) {
+      report('screening_result_viewed', {
+        scope: 'demo', direction, assessment: assessment.finding, reReview: assessment.status === 're_review_needed',
       })
     }
   }
@@ -181,6 +191,6 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
   const summary = summarizeRun(updatedEvents)
   return {
     ...state, flow, events: updatedEvents,
-    metrics: summary ? { ...state.metrics, [flow.fixture]: summary } : state.metrics,
+    metrics: summary ? { ...state.metrics, [fixture]: summary } : state.metrics,
   }
 }

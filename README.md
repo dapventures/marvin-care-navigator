@@ -6,9 +6,9 @@ Independent case-study prototype for guided mental health benefit discovery. The
 
 ## Try the demo
 
-Choose **Start with Marvin** for the default case. It follows a newly enrolled member interested in CBT whose fictional clinician-reviewed record calls for further review. Use **Demo controls** below the journey to try the shorter CBT, therapy, medication-access and unsure paths, the existing-therapist review case, or the urgent stop. Benefits discovery is an intent choice.
+Choose **Compare support options** to see all three pathways immediately, or **Start with Marvin** to try guided discovery. In the default case, the member starts with CBT, sees the care information, then starts and submits a sample assessment. Checking simulated review reveals the fictional psychiatric-review finding. Use **Demo controls** to try the unresolved review, therapist continuity, medication referral and other scenarios.
 
-The **Analytics inspector** shows how many questions appear before a care interaction and the elapsed time to care options, first interaction and simulated pathway activation. Results are per scenario and stay in the current tab. Restart or change scenarios to clear raw events. Reload to clear the event log and scenario summaries.
+The **Analytics inspector** shows how many questions appear before a care interaction and the elapsed time to first useful care information, first interaction, assessment submission and simulated pathway activation. Results are per scenario and stay in the current tab. Restart or change scenarios to clear raw events. Reload to clear the event log and scenario summaries.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ npm run build
 
 Run `npm run dev` to edit locally or `npm run preview` to serve the production build in `dist/`. Open the URL Vite prints.
 
-React and TypeScript render the static app. The question config and fictional cases live in `src/guide.ts`, pure flow transitions in `src/onboarding.ts`, care and handoff copy in `src/care.ts`, and the in-memory event reducer in `src/analytics.ts`.
+React and TypeScript render the static app. Question config lives in `src/guide.ts`, fictional cases in `src/fixtures.ts`, and pure flow transitions in `src/onboarding.ts`. Care options and handoff copy live in `src/care.ts`. The in-memory reducer in `src/analytics.ts` passes simulated review responses to the flow engine and records events.
 
 ## Release
 
@@ -31,8 +31,8 @@ GitHub is the canonical source. A Sites release builds `dist/` from the GitHub r
 ## Documentation
 
 - [Product brief](docs/PRODUCT_BRIEF.md)
-- [Final flow and measurements](docs/FLOW_SPEC.md#m5-final-flow-and-measurements)
-- [Final test evidence](docs/TEST_PLAN.md#m5-final-evidence)
+- [Final flow and measurements](docs/FLOW_SPEC.md#post-enrollment-decision-architecture)
+- [Final test evidence](docs/TEST_PLAN.md#post-enrollment-transition-audit)
 - [Production limitations](docs/PRODUCTION_LIMITATIONS.md)
 - [Actual prompt diary](docs/PROMPT_DIARY.md)
 - [Build plan](docs/BUILD_PLAN.md) · [Backlog](docs/BACKLOG.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Decision log](docs/DECISIONS.md)

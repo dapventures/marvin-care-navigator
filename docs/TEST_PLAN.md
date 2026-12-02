@@ -119,3 +119,17 @@ Recorded 2026-12-02.
 | Benefits and access | Browser checked the no-cost sample CBT benefit, therapy coverage and copay wording, and therapist referral with continued Marvin therapy for the medication management program. State tests covered the card wording and service handoffs. |
 | Analytics | Browser saw care options become available first, Maybe later set first interaction, and completing the resource simulation set activation. Automated checks used known timestamps, excluded optional inline profiling from counts, and verified that simulated handoffs generate zero actual revenue events. |
 | Build | All 22 automated tests passed, including 14 onboarding tests and 8 analytics tests. The production build passed. |
+
+## Post-enrollment transition audit
+
+Recorded 2026-12-02. This audit supersedes earlier assessments of when clinical findings become available.
+
+| Coverage | Evidence |
+|---|---|
+| Education and discovery | Browser verified all three care cards on direct entry with no assessment or result, followed by Help me decide and intent-first discovery. Automated tests covered all five intent branches, CBT motivation, unsure concerns and goal, and reuse of confirmed concerns. Identical committed responses follow the same branch across all non-urgent fixtures. |
+| Assessment lifecycle | Browser verified the CBT-first journey through start, submission, visible pending, and the fictional result after checking review. Clicking through ordinary navigation never exposes a result. Browser exercised an unavailable result and continued education while pending. Automated tests also rejected premature result requests and handoff bypasses. |
+| Changes and reset | Browser edited a reported impact after review, saw re-review with the original finding, completed the updated review simulation and reset to welcome. Automated tests checked stale pending submission invalidation, back and replay, cancellation of incompatible downstream answers and clearing all active context on reset. |
+| Access and defer | Browser completed the existing Marvin therapist review and used Maybe later to finish and return. Automated tests covered new therapy, existing and outside-care fulfillment, provider reuse across pathways, medication referral and urgent precedence. |
+| Focus and safety | Browser measured heading focus after pointer and keyboard navigation. Pointer navigation had no outline, while keyboard navigation retained a solid outline on the focused heading. The urgent scenario showed the existing resources and stopped member actions. |
+| Analytics | Browser showed separate timings for first care information, assessment submission, interaction and simulated activation. Automated timestamp assertions distinguished all four, including pending without activation. Education, deferral and mock actions do not produce actual revenue. |
+| Build | All 23 automated tests and the production build passed. |
