@@ -1,5 +1,5 @@
 # Build plan
-Status: M0 documentation initialized; application scaffold pending. Estimates are hands-on planning allowances, not commitments.
+Status: M0 and M1 completed. M2–M5 are pending. Estimates are hands-on planning allowances, not commitments.
 | Milestone | Scope | Minutes | Exit gate |
 |---|---|---:|---|
 | M0 | Repository docs and scaffold | 5 | Specs committed; scaffold verified |

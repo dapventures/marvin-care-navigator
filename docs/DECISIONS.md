@@ -11,3 +11,6 @@
 | D08 | Reuse existing service workflows conceptually | Actual integration feasibility unknown |
 | D09 | Public repository sanitized | Original assignment and nonpublic metrics excluded |
 | D10 | No runtime AI or paid APIs | Demo tests interaction rather than model inference |
+| D11 | Keep GitHub canonical and use Sites as the deployment target | Sites provisioned a separate source remote. Release the same commit and its static build to Sites from the GitHub checkout. |
+| D12 | Use scripted guide previews for M1 | The welcome buttons introduce each path. Persona selection, questions and routing wait for the relevant milestones. |
+| D13 | Ground the shell in public Marvin references | Marvin’s public member page informed the healthcare-worker and human-care framing. The design system supplied the palette and typography. The guide illustration is original. |

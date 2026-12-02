@@ -1,5 +1,15 @@
 # Backlog
-All implementation stories pending. Documentation foundation initialized.
+M0 and M1 implemented. All other stories remain pending unless noted below.
+
+| Status | Stories | Evidence |
+|---|---|---|
+| Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
+| Done for M0–M1 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
+| Done | ONB-01 | Persistent fictional demo label, original guide illustration and two scripted preview actions. |
+| Done for the shell | QA-03, QA-04 | Mobile and desktop widths, keyboard activation, focus, labels, contrast and motion reviewed. Repeat on the full flow. |
+| In progress | DOC-01, DOC-02, DOC-04 | Shell architecture, scope, actual prompt and private Sites release workflow documented. Broader demo packaging is M5. |
+
+
 | ID | Priority | Story / acceptance criteria |
 |---|---|---|
 | FND-01 | Must | Scaffold app; documented run/build commands work |

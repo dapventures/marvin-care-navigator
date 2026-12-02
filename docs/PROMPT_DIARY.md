@@ -1,5 +1,5 @@
 # Prompt diary
-Actual excerpts from discovery conversation, original wording preserved. Outcomes are retrospective summaries, not verbatim AI outputs. No implementation prompts have been run yet.
+Actual excerpts from discovery conversation, original wording preserved. Outcomes are retrospective summaries, not verbatim AI outputs.
 ## PD-001 — Opportunity discovery
 > Give me your recommended opportunities and quantifiable thesis for each
 
@@ -30,3 +30,15 @@ Result: public product and brand references; authenticated experience remains un
 Result: guided adaptive interaction replaces open-ended AI in initial prototype.
 ## Implementation log
 Append actual prompt, objective, output, human correction, accepted decision, test/commit evidence. Keep proposed prompts separate. No fake typos, dates or outcomes.
+
+### PD-008 — M0 and M1 build (2026-12-01, excerpt)
+
+> Start with M0 and M1. Initialize the app and build the mobile-first visual shell and Marvin guide experience. Focus on making it feel like a natural extension of Marvin's existing product.
+>
+> Keep it lightweight, frontend only, no live AI or backend. Don't build the full onboarding flow yet.
+
+**Output:** React/TypeScript scaffold, mobile-first welcome and original guide avatar, with scripted guided-start and sample-journey previews. GitHub remains the authoring checkout and Sites uses the same commit for deployment.
+
+**Scope decisions:** Used the repo palette, system fonts and public Marvin references. Each preview returns to the welcome screen. Persona selection and adaptive routing are deferred.
+
+**Verification:** Clean install and production build passed. Browser checks covered mobile and desktop layouts, keyboard entry and return, visible focus, labels, contrast and motion. See the [test plan](TEST_PLAN.md). The implementation commit includes this entry.
