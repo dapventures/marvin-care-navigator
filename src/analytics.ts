@@ -21,7 +21,7 @@ type EventName =
   | 'discovery_started' | 'question_viewed' | 'response_selected' | 'answer_changed'
   | 'optional_skipped' | 'screening_result_viewed' | 'discovery_completed' | 'options_presented'
   | 'option_selected' | 'mock_handoff' | 'relevance_feedback' | 'safety_override'
-  | 'reset' | 'demo_fixture_changed' | 'first_action' | 'profile_answered' | 'action_deferred'
+  | 'reset' | 'demo_fixture_changed' | 'first_interaction' | 'profile_answered' | 'action_deferred'
 
 export type AnalyticsEvent = {
   name: EventName
@@ -41,7 +41,12 @@ export type AnalyticsEvent = {
   profileField?: 'barrier' | 'cbtReason'
 }
 
-export type RunMetrics = { questions: number; firstActionMs?: number }
+export type RunMetrics = {
+  questions: number
+  careOptionsMs?: number
+  firstInteractionMs?: number
+  pathwayActivationMs?: number
+}
 export type DemoState = {
   flow: FlowState
   sessionId: string
@@ -69,11 +74,18 @@ function completionCategory(destination: Destination, action: string): Category 
 function summarizeRun(events: readonly AnalyticsEvent[]): RunMetrics | undefined {
   const start = events.find(({ name }) => name === 'discovery_started')
   if (!start) return undefined
-  const first = events.findIndex(({ name }) => name === 'first_action')
-  const beforeAction = first < 0 ? events : events.slice(0, first)
-  const questions = new Set(beforeAction.filter(({ name }) => name === 'question_viewed').map(({ step }) => step)).size
-  const firstActionMs = first < 0 ? undefined : Math.max(0, Date.parse(events[first].at) - Date.parse(start.at))
-  return { questions, firstActionMs }
+  const first = events.findIndex(({ name }) => name === 'first_interaction')
+  const beforeInteraction = first < 0 ? events : events.slice(0, first)
+  const questions = new Set(beforeInteraction.filter(({ name }) => name === 'question_viewed').map(({ step }) => step)).size
+  const elapsed = (event: AnalyticsEvent | undefined) => event
+    ? Math.max(0, Date.parse(event.at) - Date.parse(start.at))
+    : undefined
+  return {
+    questions,
+    careOptionsMs: elapsed(events.find(({ name }) => name === 'options_presented')),
+    firstInteractionMs: elapsed(events[first]),
+    pathwayActivationMs: elapsed(events.find(({ name, phase }) => name === 'mock_handoff' && phase === 'completed')),
+  }
 }
 
 export function reduceDemo(state: DemoState, { action, at, nextSessionId }: DemoAction): DemoState {
@@ -94,11 +106,15 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
     }
   }
 
+  const waitingForInteraction = state.events.some(({ name }) => name === 'discovery_started') &&
+    !state.events.some(({ name }) => name === 'first_interaction')
+
   if (action.type === 'feedback') {
     if (action.choice === prior.feedback) return state
     events.push({ name: 'relevance_feedback', scope: 'member', at, step, option: action.choice })
   } else if (action.type === 'defer') {
     events.push({ name: 'action_deferred', scope: 'member', at, step, readiness: 'browsing' })
+    if (waitingForInteraction) events.push({ name: 'first_interaction', scope: 'member', at, step, option: 'defer' })
   } else if (action.type === 'profile') {
     events.push({ name: 'profile_answered', scope: 'member', at, step, option: action.choice, profileField: action.field })
   } else {
@@ -131,10 +147,8 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
           category: educational ? 'education' : undefined,
           readiness: committed === 'learn' ? 'need_info' : committed === 'proceed' ? 'ready' : undefined,
         })
-        if (committed !== 'return_priority' &&
-          state.events.some(({ name }) => name === 'discovery_started') &&
-          !state.events.some(({ name }) => name === 'first_action')) {
-          report('first_action', { step: prior.step, option: committed, destination })
+        if (committed !== 'return_priority' && waitingForInteraction) {
+          report('first_interaction', { step: prior.step, option: committed, destination })
         }
       }
       if (step === 'options' || step === 'comparison') {

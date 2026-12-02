@@ -95,25 +95,30 @@ test('shortening a previously edited path logs the optional context shortcut', (
   assert.ok(shortcut.events.some(({ name, option }) => name === 'optional_skipped' && option === 'optional_context'))
 })
 
-test('question count and elapsed time measure the first explicit action and persist by scenario only', () => {
+test('care options, first interaction and simulated activation have separate milestones', () => {
   const start = run(chooseFixture('independent'), { type: 'answer', choice: 'guided' }, undefined,
     '2026-12-02T06:00:10.000Z')
-  const options = walk(start, 'independent', 'continue')
-  const deferred = run(options, { type: 'defer' }, undefined, '2026-12-02T06:00:14.000Z')
-  const profiled = run(deferred, { type: 'profile', field: 'barrier', choice: 'time' })
-  assert.deepEqual(profiled.metrics.independent, { questions: 1, firstActionMs: undefined })
-  assert.ok(profiled.events.some(({ name, readiness }) => name === 'action_deferred' && readiness === 'browsing'))
-  const learn = run(profiled, { type: 'answer', choice: 'learn' }, undefined, '2026-12-02T06:00:22.000Z')
-  assert.deepEqual(learn.metrics.independent, { questions: 1, firstActionMs: 12000 })
-  assert.ok(learn.events.some(({ name, readiness }) => name === 'option_selected' && readiness === 'need_info'))
-  const complete = walk(learn, 'proceed', 'open_resource')
-  assert.equal(complete.events.filter(({ name }) => name === 'first_action').length, 1)
+  const assessment = walk(start, 'independent', 'resource')
+  const options = run(assessment, { type: 'answer', choice: 'continue' }, undefined, '2026-12-02T06:00:14.000Z')
+  const profiled = run(options, { type: 'profile', field: 'cbtReason', choice: 'time' })
+  assert.deepEqual(profiled.metrics.independent, {
+    questions: 2, careOptionsMs: 4000, firstInteractionMs: undefined, pathwayActivationMs: undefined,
+  })
+  const deferred = run(profiled, { type: 'defer' }, undefined, '2026-12-02T06:00:17.000Z')
+  assert.equal(deferred.metrics.independent.firstInteractionMs, 7000)
+  assert.equal(deferred.metrics.independent.pathwayActivationMs, undefined)
+  const learn = run(deferred, { type: 'answer', choice: 'learn' }, undefined, '2026-12-02T06:00:22.000Z')
+  const handoff = run(learn, { type: 'answer', choice: 'proceed' }, undefined, '2026-12-02T06:00:25.000Z')
+  assert.equal(handoff.metrics.independent.pathwayActivationMs, undefined)
+  const complete = run(handoff, { type: 'answer', choice: 'open_resource' }, undefined, '2026-12-02T06:00:28.000Z')
+  assert.deepEqual(complete.metrics.independent, {
+    questions: 2, careOptionsMs: 4000, firstInteractionMs: 7000, pathwayActivationMs: 18000,
+  })
+  assert.equal(complete.events.filter(({ name }) => name === 'first_interaction').length, 1)
   const next = run(complete, { type: 'fixture', fixture: 'therapy' }, 'second')
   assert.equal(next.events.length, 1)
-  const options2 = walk(next, 'guided', 'therapy', 'none', 'continue')
-  assert.equal(options2.metrics.therapy.questions, 2)
-  assert.equal(options2.metrics.independent.firstActionMs, 12000)
-  assert.equal(walk(options2, 'proceed').metrics.therapy.questions, 2)
+  assert.deepEqual(next.metrics.independent, complete.metrics.independent)
+  assert.equal(walk(next, 'guided', 'therapy', 'none', 'continue', 'proceed').metrics.therapy.questions, 2)
 })
 
 test('question counts stop before just-in-time questions and ignore re-views', () => {
@@ -123,14 +128,14 @@ test('question counts stop before just-in-time questions and ignore re-views', (
   assert.equal(compare.metrics.unsure.questions, 1)
   const handoff = walk(compare, 'therapy', 'proceed', 'none')
   assert.equal(handoff.metrics.unsure.questions, 1)
-  assert.equal(handoff.events.filter(({ name }) => name === 'first_action').length, 1)
+  assert.equal(handoff.events.filter(({ name }) => name === 'first_interaction').length, 1)
   assert.equal(handoff.events.filter(({ name, step }) => name === 'question_viewed' && step === 'therapy_context').length, 1)
 })
 
 test('the detailed review retains a materially longer question sequence than the short journeys', () => {
   const primary = guidedUntil('review', 'options')
   const secondary = guidedUntil('review_existing', 'options')
-  assert.equal(primary.metrics.review.questions, 9)
-  assert.equal(secondary.metrics.review_existing.questions, 10)
+  assert.equal(primary.metrics.review.questions, 10)
+  assert.equal(secondary.metrics.review_existing.questions, 11)
   assert.equal(guidedUntil('medication', 'options').metrics.medication.questions, 3)
 })

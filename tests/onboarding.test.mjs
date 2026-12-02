@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getHandoffChoices } from '../.test-build/care.js'
+import { getHandoffChoices, pathwayChoices } from '../.test-build/care.js'
 import {
   currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
   getLearningPathway, getQuestion, getSignals, initialFlow, transition,
@@ -28,14 +28,9 @@ function prefilledUntil(fixture, target) {
   return state
 }
 
-test('CBT, benefits, and unsure paths ask intent only and require acknowledgment of assessment', () => {
-  for (const [fixture, selected, destination] of [
-    ['independent', 'independent', 'cbt'],
-    ['independent', 'benefits', undefined],
-    ['review', 'benefits', 'review'],
-    ['unsure', 'unsure', undefined],
-  ]) {
-    const assessment = walk(initialFlow(fixture), 'guided', selected)
+test('benefits intent stays short and never bypasses assessment or reviewed care', () => {
+  for (const [fixture, destination] of [['independent', undefined], ['review', 'review']]) {
+    const assessment = walk(initialFlow(fixture), 'guided', 'benefits')
     assert.deepEqual(assessment.history.map(({ step }) => step), ['welcome', 'intent', 'assessment'])
     assert.equal(skip(assessment), assessment)
     assert.equal(answer(assessment, 'proceed'), assessment)
@@ -43,8 +38,53 @@ test('CBT, benefits, and unsure paths ask intent only and require acknowledgment
     const care = answer(assessment, 'continue')
     assert.equal(step(care), destination ? 'options' : 'comparison')
     assert.equal(getDestination(care), destination)
-    assert.equal(getSignals(care).preference, undefined)
   }
+})
+
+test('CBT-first members get a goal question and a clear goal reaches assessment in two questions', () => {
+  const goal = walk(initialFlow('independent'), 'guided', 'independent')
+  assert.equal(step(goal), 'goal')
+  assert.match(getQuestion(goal).choices[0].label, /Find a tool/)
+  assert.equal(skip(goal), goal)
+  const assessment = answer(goal, 'resource')
+  assert.equal(step(assessment), 'assessment')
+  assert.equal(getDestination(assessment), undefined)
+  assert.equal(skip(assessment), assessment)
+  const options = answer(assessment, 'continue')
+  assert.equal(getDestination(options), 'cbt')
+  assert.equal(getSignals(options).preference, undefined)
+  assert.equal(getAssessment(options).changed, false)
+  assert.equal(getDestination(walk(goal, 'talk', 'continue')), 'therapy')
+  assert.equal(step(walk(goal, 'benefits', 'continue')), 'comparison')
+})
+
+test('unsure members get guidance and optional discovery only when they want help deciding', () => {
+  const goal = walk(initialFlow('unsure'), 'guided', 'unsure')
+  assert.equal(step(goal), 'goal')
+  assert.equal(step(answer(goal, 'talk')), 'assessment')
+  assert.equal(getDestination(walk(goal, 'talk', 'continue')), 'therapy')
+  const focus = answer(goal, 'orientation')
+  assert.equal(step(focus), 'goal_detail')
+  assert.equal(getQuestion(focus).optional, true)
+  for (const [detail, destination] of [['resource_preview', 'cbt'], ['therapy_preview', 'therapy'], ['access_cost', undefined]]) {
+    const options = walk(focus, detail, 'continue')
+    assert.equal(getSignals(options).goalDetail, detail)
+    assert.equal(getDestination(options), destination)
+    assert.equal(getAssessment(options).status, 'unknown')
+  }
+  const comparison = answer(skip(focus), 'continue')
+  assert.equal(step(comparison), 'comparison')
+  assert.equal(getSignals(comparison).goal, 'orientation')
+  assert.equal(getDestination(answer(comparison, 'cbt')), 'cbt')
+})
+
+test('care cards qualify the sample free benefit, variable costs and referral requirements', () => {
+  const [cbt, therapy, medication] = pathwayChoices
+  assert.match(cbt.access, /no cost in this sample benefit/)
+  assert.match(therapy.access, /coverage and any copay/)
+  assert.match(medication.access, /requires a referral from your Marvin therapist/)
+  assert.match(medication.access, /coverage and any copay/)
+  assert.match(medication.commitment, /Continue Marvin therapy/)
 })
 
 test('therapy asks only provider context before assessment and selects the right fulfillment', () => {
@@ -160,7 +200,7 @@ test('edited detailed context flags re-review and the original result remains as
 })
 
 test('detailed intake selection and skip retain exclusive choices and the assessment gate', () => {
-  const concerns = walk(initialFlow('review'), 'guided', 'independent')
+  const concerns = walk(initialFlow('review'), 'guided', 'independent', 'resource')
   assert.equal(answer(concerns, ['work_stress', 'prefer_not']), concerns)
   assert.equal(answer(concerns, ['sleep', 'sleep']), concerns)
   const duration = answer(concerns, ['anxiety', 'work_stress'])

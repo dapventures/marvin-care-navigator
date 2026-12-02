@@ -29,6 +29,26 @@ export const questions = {
       choice('benefits', 'Find out what my benefits cover'),
     ],
   },
+  goal: {
+    section: 'Your goal', title: 'What are you hoping Marvin can help with today?',
+    prompt: 'Choose what would be most useful right now.',
+    choices: [
+      choice('resource', 'Try something I can do on my own'),
+      choice('talk', 'See what talking with a therapist would involve'),
+      choice('benefits', 'See what’s included in my benefit'),
+      choice('orientation', 'Help me choose a first step'),
+    ],
+  },
+  goal_detail: {
+    section: 'Your goal', title: 'What would help you take a next step?',
+    prompt: 'Pick one thing you’d like to see first.', optional: true,
+    choices: [
+      choice('resource_preview', 'See a self-guided tool'),
+      choice('therapy_preview', 'See what happens at a first therapy visit'),
+      choice('access_cost', 'Understand access and cost'),
+      choice('general', 'Keep the guidance broad'),
+    ],
+  },
   concerns: {
     section: 'Your goal', title: 'What’s been on your mind?',
     prompt: 'Select all that apply.', multiple: true, exclusive: ['prefer_not'],
@@ -130,7 +150,7 @@ export const fixtures = {
     label: 'New member · CBT interest and psychiatric review', detailedIntake: true, assessment: 'psychiatric_review',
     note: 'This newly enrolled member has tried self-guided CBT and has no Marvin therapist. The sample clinician reviewed ongoing work stress and anxiety and support the member found insufficient. The record calls for further review to consider whether a psychiatric assessment could clarify next steps.',
     answers: {
-      intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
+      intent: 'independent', goal: 'resource', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
       frequency: 'most_days', impact: 'substantial', support: ['cbt'], helpfulness: 'insufficient',
       medication: 'unsure', preference: 'cbt',
     },
@@ -139,7 +159,7 @@ export const fixtures = {
     label: 'Existing Marvin therapist · psychiatric review', detailedIntake: true, assessment: 'psychiatric_review',
     note: 'This fictional member has a Marvin therapist and reports ongoing concerns. The sample clinician calls for further review to consider a psychiatric assessment.',
     answers: {
-      intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
+      intent: 'independent', goal: 'resource', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
       frequency: 'most_days', impact: 'substantial', support: ['therapy'], helpfulness: 'insufficient',
       provider: 'marvin', medication: 'unsure', preference: 'cbt',
     },
@@ -147,7 +167,7 @@ export const fixtures = {
   independent: {
     label: 'Independent support', assessment: 'reviewed_no_followup',
     note: 'The fictional intake record describes sleep concerns and interest in independent tools.',
-    answers: { intent: 'independent', concerns: ['sleep'], duration: 'under_month', frequency: 'several_days', impact: 'little', support: ['none'], preference: 'cbt' },
+    answers: { intent: 'independent', goal: 'resource', concerns: ['sleep'], duration: 'under_month', frequency: 'several_days', impact: 'little', support: ['none'], preference: 'cbt' },
   },
   therapy: {
     label: 'New 1:1 therapy', assessment: 'reviewed_no_followup',
@@ -162,7 +182,7 @@ export const fixtures = {
   unsure: {
     label: 'Unsure where to start', assessment: 'unknown',
     note: 'The fictional member is exploring options.',
-    answers: { intent: 'unsure', concerns: ['prefer_not'], support: ['unsure'], preference: 'compare' },
+    answers: { intent: 'unsure', goal: 'orientation', concerns: ['prefer_not'], support: ['unsure'], preference: 'compare' },
   },
   urgent: {
     label: 'Urgent support', urgent: true, assessment: 'unknown',

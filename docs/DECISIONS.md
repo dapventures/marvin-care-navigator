@@ -30,3 +30,6 @@
 | D27 | Flag substantive context changes for re-review | The sample clinician record stays as recorded. Missing or uncertain responses do not establish a clinical change. |
 | D28 | Keep an in-memory inspector under demo settings | Education, activation, continuity, access, referral, review and simulated scheduling have distinct categories. Verified billable care is a production metric. |
 | D29 | Use progressive profiling and CTA-based readiness | The short paths collect only context that can change access. The two reviewed fixtures retain deeper intake. The inspector tracks questions before the first explicit demo action and elapsed demo time. |
+| D30 | Ask CBT-first and unsure members what they want help with | The goal steers the overview. Optional discovery is limited to the open-ended goal. Therapy and benefits stay short. |
+| D31 | Measure option presentation, interaction and simulated activation separately | Each milestone uses elapsed tab time from entry. Only handoff completion marks demo activation. |
+| D32 | Qualify benefit and cost claims on the care cards | No-cost CBT is a sample benefit. Clinical coverage and copay vary. Medication management retains the documented referral requirement. |

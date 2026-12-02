@@ -412,3 +412,5 @@ h1 {
 .analytics-runs div { padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .analytics-runs dt { font-weight: 650; }
 .analytics-runs dd { margin: .15rem 0 0; color: var(--muted); }
+
+.analytics-runs dd span { display: block; }

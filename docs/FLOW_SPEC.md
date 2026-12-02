@@ -1,6 +1,18 @@
 # Flow specification
 
-The progressive profiling section defines the current prototype. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+The M5 section defines the final prototype. The progressive profiling section describes the preceding baseline. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+
+## M5 final flow and measurements
+
+CBT-first and unsure guided entry ask **What are you hoping Marvin can help with today?** The choices are **Find a tool for something I’m dealing with** for CBT-first or **Try something I can do on my own** for unsure (`resource`), **See what talking with a therapist would involve** (`talk`), **See what’s included in my benefit** (`benefits`), and **Help me choose a first step** (`orientation`). Therapy, medication and benefits intent keep their short paths.
+
+For ordinary cases, orientation offers **What would help you take a next step?** with **See a self-guided tool** (`resource_preview`), **See what happens at a first therapy visit** (`therapy_preview`), **Understand access and cost** (`access_cost`), and **Keep the guidance broad** (`general`). This question is optional. The choices steer the educational overview or surface access information. When the member remains unsure, Marvin introduces the comparison as **Start with what feels useful** and explains where each option can lead. A later informed choice still takes precedence. The two reviewed fixtures retain deeper conditional intake and clinician precedence. A benefits-only goal still takes the short path through assessment.
+
+The fictional assessment remains required across paths and urgent support still overrides entry. Changed substantive clinical context is flagged for re-review, and the original fictional result stays as recorded.
+
+The care cards identify no-cost CBT under the sample benefit, possible coverage and copay for clinical care, and the Marvin therapist referral and continued therapy requirement for the medication management program. The case study shows no individual eligibility, price or booking confirmation from a live system. [Marvin therapy benefits](https://www.marvin.support/article/40-how-does-payment-work) · [Medication management referral guidance](https://www.marvin.support/article/39-does-marvin-prescribe-medication)
+
+The inspector reports three elapsed demo times from entry for the latest run per scenario. **Time to care options** ends at first presentation. **Time to first interaction** ends at the first explicit care option or readiness action, including Maybe later. **Time to pathway activation** ends at the first completed simulated handoff. Initial answers, assessment acknowledgment and optional inline profiling carry no interaction or activation credit. Question count stops at the first care interaction. A simulated activation carries zero actual revenue.
 
 ## Progressive profiling
 

@@ -90,6 +90,8 @@ function answerIds(state: FlowState, step: Step) {
 function getIntake(state: FlowState) {
   return {
     intent: answerId(state, 'intent'),
+    goal: answerId(state, 'goal'),
+    goalDetail: answerId(state, 'goal_detail'),
     concerns: answerIds(state, 'concerns'),
     duration: answerId(state, 'duration'),
     frequency: answerId(state, 'frequency'),
@@ -104,16 +106,17 @@ function getIntake(state: FlowState) {
 }
 
 export function getIntakeSummary(state: FlowState, steps: readonly IntakeStep[] = [
-  'intent', 'concerns', 'duration', 'frequency', 'impact', 'support', 'helpfulness', 'provider', 'therapy_context', 'medication',
+  'intent', 'goal', 'goal_detail', 'concerns', 'duration', 'frequency', 'impact', 'support', 'helpfulness', 'provider', 'therapy_context', 'medication',
 ]) {
   const labels: Record<IntakeStep, string> = {
-    intent: 'Starting point', concerns: 'Concerns', duration: 'Duration', frequency: 'Frequency in the past two weeks', impact: 'Daily-life impact',
+    intent: 'Starting point', goal: 'What you hope to get', goal_detail: 'What would help first', concerns: 'Concerns', duration: 'Duration', frequency: 'Frequency in the past two weeks', impact: 'Daily-life impact',
     support: 'Current support', helpfulness: 'How support is working', provider: 'Therapist', therapy_context: 'Current therapist', medication: 'Medication questions',
   }
   return steps.flatMap((step) => {
     const answer = priorAnswer(state, step)
     const ids = typeof answer === 'string' ? [answer] : answer ?? []
-    const values = questions[step].choices.filter(({ id }) => ids.includes(id)).map(({ label }) => label)
+    const question = step === 'goal' ? goalQuestion(state) : questions[step]
+    const values = question.choices.filter(({ id }) => ids.includes(id)).map(({ label }) => label)
     return values.length ? [{ label: labels[step], value: values.join(', ') }] : []
   })
 }
@@ -146,8 +149,15 @@ export function getSignals(state: FlowState) {
   }
 }
 
-function intentPathway(intent?: string | null) {
-  if (intent === 'independent') return 'cbt'
+function guidedPathway(state: FlowState) {
+  const detail = answerId(state, 'goal_detail')
+  if (detail === 'resource_preview') return 'cbt'
+  if (detail === 'therapy_preview') return 'therapy'
+  const goal = answerId(state, 'goal')
+  if (goal === 'resource') return 'cbt'
+  if (goal === 'talk') return 'therapy'
+  if (goal) return undefined
+  const intent = answerId(state, 'intent')
   if (intent === 'therapy') return 'therapy'
   if (intent === 'medication') return 'medication_management'
 }
@@ -156,8 +166,8 @@ export function getDestination(state: FlowState, choice?: string): Destination |
   if (answerId(state, 'assessment') !== 'continue') return undefined
   const review = reviewDestination(state)
   if (review) return review
-  const { preference, intent, currentTherapist } = getSignals(state)
-  const selected = choice ?? preference ?? intentPathway(intent)
+  const { preference, currentTherapist } = getSignals(state)
+  const selected = choice ?? preference ?? guidedPathway(state)
   if (selected === 'therapy' && currentTherapist) return 'existing_therapy'
   return isPathway(selected) ? selected : undefined
 }
@@ -177,9 +187,20 @@ export function getActionKind(state: FlowState): 'education' | 'access' | undefi
   return getDestination(state) === 'cbt' ? 'education' : 'access'
 }
 
+function goalQuestion(state: FlowState): Question {
+  if (answerId(state, 'intent') !== 'independent') return questions.goal
+  return {
+    ...questions.goal,
+    choices: questions.goal.choices.map((option) => option.id === 'resource'
+      ? { ...option, label: 'Find a tool for something I’m dealing with' }
+      : option),
+  }
+}
+
 export function getQuestion(state: FlowState): Question | undefined {
   const { step } = currentVisit(state)
   if (step === 'preference') return preferenceQuestion
+  if (step === 'goal') return goalQuestion(state)
   return Object.hasOwn(questions, step) ? questions[step as IntakeStep] : undefined
 }
 
@@ -225,9 +246,15 @@ function nextStep(state: FlowState, step: Step, answer: Answer): Step {
     case 'welcome': return id === 'guided' ? 'intent' : 'assessment'
     case 'intent':
       if (id === 'benefits') return 'assessment'
+      if (id === 'independent' || id === 'unsure') return 'goal'
       if (getFixture(state.fixture).detailedIntake) return 'concerns'
       if (id === 'therapy') return 'therapy_context'
       return id === 'medication' ? 'medication' : 'assessment'
+    case 'goal':
+      if (id === 'benefits') return 'assessment'
+      if (getFixture(state.fixture).detailedIntake) return 'concerns'
+      return id === 'orientation' ? 'goal_detail' : 'assessment'
+    case 'goal_detail': return 'assessment'
     case 'concerns':
       if (Array.isArray(answer) && answer.some((concern) => concern !== 'other' && concern !== 'prefer_not')) return 'duration'
       return answerId(state, 'intent') === 'benefits' ? 'assessment' : 'support'
@@ -249,8 +276,8 @@ function nextStep(state: FlowState, step: Step, answer: Answer): Step {
       return answerId(state, 'assessment') === 'continue' ? 'handoff' : 'assessment'
     case 'assessment':
       if (getFixture(state.fixture).detailedIntake && answerId(state, 'welcome') === 'guided' &&
-          answerId(state, 'intent') !== 'benefits') return 'preference'
-      return reviewDestination(state) || intentPathway(answerId(state, 'intent')) ? 'options' : 'comparison'
+          answerId(state, 'intent') !== 'benefits' && answerId(state, 'goal') !== 'benefits') return 'preference'
+      return reviewDestination(state) || guidedPathway(state) ? 'options' : 'comparison'
     case 'preference': return getDestination(state, id) ? 'options' : 'comparison'
     case 'comparison': return isReview(getDestination(state, id)) ? 'learn' : 'options'
     case 'options': return id === 'compare' ? 'comparison' : id === 'learn' ? 'learn' : nextForHandoff(state)

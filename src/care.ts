@@ -9,7 +9,7 @@ export const pathways = {
   cbt: {
     name: 'Self-guided CBT', title: 'Explore self-guided CBT',
     description: 'Work independently with a resource based on cognitive behavioral therapy (CBT).',
-    access: 'Open a resource without an appointment in this demo.',
+    access: 'Included at no cost in this sample benefit. Open a resource without an appointment.',
     commitment: 'Work through the resource on your own schedule.',
     cta: 'Preview a CBT resource', handoffTitle: 'Open a sample CBT resource',
     handoffIntro: 'This is where a self-guided CBT resource would open in a member experience.',
@@ -17,7 +17,7 @@ export const pathways = {
   therapy: {
     name: '1:1 therapy', title: 'Explore 1:1 therapy',
     description: 'Meet one-on-one with a therapist to discuss your concerns and goals.',
-    access: 'Follow up with your current therapist or explore a first visit.',
+    access: 'Follow up with your therapist or explore a first visit. A benefits check can confirm coverage and any copay.',
     commitment: 'Set aside time for appointments and discuss their frequency with your therapist.',
     cta: 'Find a therapist', handoffTitle: 'Preview a first therapy appointment',
     handoffIntro: 'Choose a fictional time to see how scheduling a first visit could work.',
@@ -25,7 +25,7 @@ export const pathways = {
   medication_management: {
     name: 'Medication management', title: 'Explore medication management',
     description: 'A qualified prescriber can assess medication options and discuss follow-up.',
-    access: 'Marvin’s program requires a referral from your Marvin therapist.',
+    access: 'Marvin’s program requires a referral from your Marvin therapist. Confirm coverage and any copay or other costs with your plan.',
     commitment: 'Continue Marvin therapy during the program and discuss any prescriber follow-up.',
     cta: 'Preview referral help', handoffTitle: 'Get help with a referral',
     handoffIntro: 'Marvin’s medication management program requires a referral from your Marvin therapist and continued therapy with a Marvin therapist. Choose where you’d ask about access.',

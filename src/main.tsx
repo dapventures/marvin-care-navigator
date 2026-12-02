@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { initialDemo, reduceDemo } from './analytics'
 import { AnalyticsInspector } from './AnalyticsInspector'
 import {
-  barrierHelp, feedbackChoices, getBarriers, getCareCopy, getHandoffChoices, isReview, learningCopy, pathwayChoices,
+  barrierHelp, feedbackChoices, getBarriers, getCareCopy, getHandoffChoices, isPathway, isReview, learningCopy, pathwayChoices, pathways,
   type Destination, type Feedback,
 } from './care'
 import { cbtReason, entryChoices, fixtures, hasUnmetSupport, type Choice, type Answer, type FixtureId, type Question } from './guide'
@@ -196,7 +196,7 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
     <>
       <p className="guide-label">{clinical ? 'Clinical next step' : destination === 'existing_therapy' ? 'Current support' : signals.preference ? 'Your selected pathway' : 'Care pathway'}</p>
       <StepHeading title={pathway.title} heading={heading} />
-      {clinical && (signals.preference === 'cbt' || signals.intent === 'independent') && (
+      {clinical && (signals.preference === 'cbt' || (!signals.preference && signals.goal === 'resource')) && (
         <p className="intro">You’re interested in self-guided CBT.</p>
       )}
       {clinical && signals.helpfulness === 'insufficient' && (
@@ -209,6 +209,8 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
         <p className="intro">You indicated that your current support is falling short or your needs have changed.</p>
       )}
       <p className="intro">{pathway.description}</p>
+      {isPathway(destination) && <p className="intro">{pathways[destination].access}</p>}
+      {destination === 'existing_therapy' && <p className="intro">A benefits check can confirm coverage and any copay.</p>}
       {destination === 'review' && signals.reReview && (
         <p className="intro">The updated intake also needs review. The existing sample result stays as recorded.</p>
       )}
@@ -228,7 +230,7 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
       {destination === 'cbt' && (
         <OptionalProfile field="cbtReason" question={cbtReason} value={signals.cbtReason} dispatch={dispatch} />
       )}
-      <AccessHelp barrier={signals.barrier} destination={destination} signals={signals} />
+      <AccessHelp barrier={signals.goalDetail === 'access_cost' || signals.goal === 'benefits' || signals.intent === 'benefits' ? 'access_cost' : signals.barrier} destination={destination} signals={signals} />
       <button className="button quiet compare-button" onClick={() => choose('compare')}>Compare support options</button>
       <fieldset className="outcome-section relevance">
         <legend>Does this next step feel relevant? <span>(Optional)</span></legend>
@@ -309,6 +311,9 @@ function App() {
   const destination = getDestination(state)
   const learning = step === 'learn' ? getLearningPathway(state) : undefined
   const assessment = step === 'assessment' ? getAssessment(state) : undefined
+  const guidedComparison = Boolean(signals.goal) && signals.goal !== 'benefits'
+  const accessHelper = signals.intent === 'benefits' || signals.goal === 'benefits' || signals.goalDetail === 'access_cost'
+    ? 'access_cost' : signals.barrier
   const finalChoice = destination && getHandoffChoices(destination, signals).find(({ id }) => id === signals.finalAction)
 
   return (
@@ -411,8 +416,10 @@ function App() {
 
               {step === 'comparison' && (
                 <>
-                  <StepHeading title="Compare your support options" heading={heading} />
-                  <p className="intro">Choose any option to see how it works.</p>
+                  <StepHeading title={guidedComparison ? 'Start with what feels useful' : 'Compare your support options'} heading={heading} />
+                  <p className="intro">{guidedComparison
+                    ? 'Marvin can walk you through a tool you can try on your own, what a first conversation could look like, or how to ask about medication access.'
+                    : 'Choose any option to see how it works.'}</p>
                   <div className="comparison-options">
                     {pathwayChoices.map((choice) => (
                       <button className="alternative-option" key={choice.id} onClick={() => choose(choice.id)}>
@@ -420,7 +427,7 @@ function App() {
                       </button>
                     ))}
                   </div>
-                  <AccessHelp barrier={signals.intent === 'benefits' ? 'access_cost' : signals.barrier} signals={signals} />
+                  <AccessHelp barrier={accessHelper} signals={signals} />
                 </>
               )}
 

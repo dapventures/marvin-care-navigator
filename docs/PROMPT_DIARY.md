@@ -201,3 +201,23 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output:** Shortened discovery by intent, retained the fictional assessment and urgent override, and moved readiness to pathway actions. Optional barriers appear after learning or deferral. CBT motivation remains optional. The inspector shows elapsed time and questions before the first explicit action for the latest run per scenario.
 
 **Verification:** All 19 tests and the production build passed. See [progressive profiling evidence](TEST_PLAN.md#progressive-profiling-evidence).
+
+### PD-016 — Final guided discovery and M5 release (2026-12-02, full prompt)
+
+> The progressive profiling changes are good. I want to make a few final tweaks before freezing the prototype.
+>
+> Right now the depth of guided discovery is mostly determined by the demo fixture. I want CBT-first and unsure members to get one meaningful follow-up about what they're hoping to get from Marvin, with additional optional discovery based on their answer. Don't send unsure members straight back to an unguided comparison. Keep therapy and benefits paths short.
+>
+> Preserve clinically required screening and safety across all paths. Don't derive clinical findings from unvalidated answers.
+>
+> Clarify the free CBT benefit, potential clinical coverage/copay and referral requirements on the care cards. Make sure changed intake information is identified as requiring re-review where relevant, without overwriting the original clinical finding.
+>
+> In the inspector distinguish time to care options, time to first interaction and time to pathway activation.
+>
+> After these targeted changes move onto M5. Run final tests, clean up the README, update the actual prompt diary and document the production limitations. Commit and release the existing Site.
+>
+> No additional features or redesigns after this.
+
+**Output.** Added an intent-based goal question and optional focused discovery. Preserved short therapy and benefits journeys, the simulated assessment gate and urgent override. Clarified sample CBT entitlement, variable clinical costs and therapist-led referral. Added three timing measures and documented production limitations.
+
+**Verification.** All 22 automated tests and the production build passed. Browser QA exercised CBT education and resource activation, the unsure skip and comparison, and a clinical context edit followed by an urgent scenario switch. See [M5 evidence](TEST_PLAN.md#m5-final-evidence).

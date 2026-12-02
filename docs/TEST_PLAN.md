@@ -107,3 +107,15 @@ Recorded 2026-12-02.
 | Readiness and profiling | Verified that Maybe later and an optional CBT answer left the inspector at No action yet. Learn and Proceed remained available. The optional barrier and motivation choices do not advance or block the flow. |
 | Measurement | State tests used known timestamps, verified one first-action event, excluded repeated and post-action questions, and preserved scenario summaries while clearing old event logs. Browser confirmed the inspector retained summaries when changing scenarios and fit at 320 and 1280 CSS pixels. Elapsed times are demo interaction times. |
 | Build | `npm test` passed all 19 tests. `npm run build` passed. |
+
+## M5 final evidence
+
+Recorded 2026-12-02.
+
+| Coverage | Method and result |
+|---|---|
+| Guided discovery | Browser completed a clear self-guided goal in two questions and skipped optional discovery after the unsure member selected help deciding. Checked that the guided comparison still showed the three pathways. State tests covered goal routing, conditional discovery, and keeping the therapy and benefits paths short. |
+| Assessment and safety | Browser passed through the required assessment on both short paths. In the deeper CBT-first scenario, changing duration displayed the re-review notice and kept the original fictional clinician finding. The outcome still surfaced possible psychiatric assessment. Switching to the urgent scenario showed 911 and 988 without a continue-to-options action. State tests verified the assessment gate, urgent override, back navigation and incompatible state clearing. |
+| Benefits and access | Browser checked the no-cost sample CBT benefit, therapy coverage and copay wording, and therapist referral with continued Marvin therapy for the medication management program. State tests covered the card wording and service handoffs. |
+| Analytics | Browser saw care options become available first, Maybe later set first interaction, and completing the resource simulation set activation. Automated checks used known timestamps, excluded optional inline profiling from counts, and verified that simulated handoffs generate zero actual revenue events. |
+| Build | All 22 automated tests passed, including 14 onboarding tests and 8 analytics tests. The production build passed. |

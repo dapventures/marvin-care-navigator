@@ -1,6 +1,10 @@
 import { categoryLabels, type DemoState } from './analytics'
 import { fixtures, type FixtureId } from './guide'
 
+function elapsedLabel(ms: number | undefined) {
+  return ms === undefined ? 'Not reached' : `${(ms / 1000).toFixed(1)} s`
+}
+
 export function AnalyticsInspector({ demo }: { demo: DemoState }) {
   return (
     <details className="demo-controls analytics-inspector">
@@ -18,17 +22,21 @@ export function AnalyticsInspector({ demo }: { demo: DemoState }) {
           <div><dt>Actual revenue events</dt><dd>0</dd></div>
         </dl>
         <h2>By scenario</h2>
-        <p>Latest run per scenario in this tab. Question count stops at the first action. The assessment and optional inline questions are excluded.</p>
+        <p>Latest run per scenario in this tab. Question count stops at the first care interaction. The assessment and optional inline questions are excluded.</p>
         <dl className="analytics-runs">
           {Object.entries(fixtures).map(([id, { label }]) => {
             const metrics = demo.metrics[id as FixtureId]
             return (
               <div key={id}>
                 <dt>{label}</dt>
-                <dd>{metrics
-                  ? `${metrics.questions} ${metrics.questions === 1 ? 'question' : 'questions'} · ${metrics.firstActionMs === undefined
-                    ? 'No action yet' : `${(metrics.firstActionMs / 1000).toFixed(1)} s to first demo action`}`
-                  : 'No run yet'}</dd>
+                {metrics ? (
+                  <dd>
+                    <span>{metrics.questions} {metrics.questions === 1 ? 'question' : 'questions'} before interaction</span>
+                    <span>Time to care options · {elapsedLabel(metrics.careOptionsMs)}</span>
+                    <span>Time to first interaction · {elapsedLabel(metrics.firstInteractionMs)}</span>
+                    <span>Time to pathway activation · {elapsedLabel(metrics.pathwayActivationMs)}</span>
+                  </dd>
+                ) : <dd>No run yet</dd>}
               </div>
             )
           })}
