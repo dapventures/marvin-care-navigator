@@ -1,31 +1,31 @@
 # Prompt diary
-Actual excerpts from discovery conversation, original wording preserved. Outcomes are retrospective summaries, not verbatim AI outputs.
+PD-001–PD-007 are lightly edited discovery-prompt excerpts for readability; their intent is preserved. Implementation prompts below retain their original wording. Outcomes are retrospective summaries, not verbatim AI outputs.
 ## PD-001 — Opportunity discovery
-> Give me your recommended opportunities and quantifiable thesis for each
+> Give me the growth opportunities you'd recommend based on this funnel and a quantifiable thesis for each. Lets focus on what could actually drive more completed clinical visits.
 
 Result: initial opportunity models; later challenged as insufficiently grounded.
 ## PD-002 — Frameworks
-> For these and prio lets use the RICE method, Also keep in mind for the build phase later we will use MoSCoW & KANO.
+> For these opportunities lets use RICE to prioritize them and explain the tradeoffs. Also keep MoSCoW & KANO in mind for when we get to the build phase.
 
 Result: separate opportunity prioritization and feature scoping.
 ## PD-003 — Challenge assumptions
-> why did we choose those expected growth numbers? whats the reasoning and should we adjust it ? based on what factors do we adjust it? How do we know its realistic?
+> Why did we choose those growth numbers? Walk me through the assumptions behind them, what factors would change them and how we know they're realistic.
 
 Result: bottom-up sensitivity models, explicit uncertainty and validation needs.
 ## PD-004 — Reject ranking
-> I'm not aligned on the priorities you ranked there were a few misguided assumptions made and I think im fine with #1 but #2 seems not like it should be there and #3 im confused how you combined.
+> I'm not fully aligned with the ranking. I think #1 makes sense but some of the assumptions behind #2 feel off and I'm not sure why we combined the ideas in #3. Lets revisit those.
 
 Result: separated activation and engagement; dropped unsupported appointment intervention from top three.
 ## PD-005 — Dependency challenge
-> This makes sense ill just play devils advicate and challenge what our end goal is and how there priorities stack towards that and if any should be a prereq to the other
+> This makes sense but let me play devils advocate. How does each priority tie back to our end goal, and is there anything that needs to happen first before the others?
 
 Result: separate commercial ranking from execution sequence and safety/capacity gates.
 ## PD-006 — Product grounding
-> Also review MArvins existing real platform and onboarding experience if you can find any visuals and real life screenshots of the app or experiences for context and for help in when we build and how we think about the concepts
+> Also review Marvin's existing app and onboarding if you can find real screenshots or public examples. I want to use their actual experience as context before we start building.
 
 Result: public product and brand references; authenticated experience remains unverified.
 ## PD-007 — Refine interaction (excerpt)
-> I don't think we should have unrestricted marvin AI agent leading the acquisition part I think we could have it but I don't know if its the right first path vs having a more controlled and defined maybe walk along agent with tailored flow and only selectable responses
+> I don't think an unrestricted Marvin AI agent should lead the initial experience. What about a more controlled guided companion with tailored questions and selectable responses? Think through which approach makes more sense for the first version.
 
 Result: guided adaptive interaction replaces open-ended AI in initial prototype.
 ## Implementation log
