@@ -254,3 +254,29 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Direct education, intent-driven discovery and an explicit assessment lifecycle replace the original fixture-led routing. The sample reviewer can respond only after submission. Confirmed context is reused, material changes flag or invalidate prior review state, and therapist relationships shape fulfillment. Maybe later offers a return or exit. The inspector separately measures access to useful information, assessment submission and simulated activation.
 
 **Verification.** See [post-enrollment transition audit](TEST_PLAN.md#post-enrollment-transition-audit).
+
+### PD-018 — Native-style mobile shell (2026-12-02, full prompt)
+
+> I also want to revise the visual experience to be a true mobile native app prototype rather than a responsive website.
+>
+> Keep our existing Marvin design direction, companion, care discovery logic and functionality but redesign the application shell and components around an iOS-style mobile experience.
+>
+> Use a modern iPhone viewport around 390x844 with a realistic device frame, rounded bezel, Dynamic Island, status bar, safe areas and home indicator when viewed on desktop. On actual mobile devices remove the redundant phone frame and use the available screen.
+>
+> Make each step feel like a native app screen rather than a webpage. Use native navigation patterns, compact headers, back chevrons, selectable cards, sticky bottom CTAs, scrollable content within the screen, bottom sheets for contextual information and subtle screen transitions.
+>
+> Keep the companion larger on the welcome screen and more compact during onboarding. Reduce oversized headings, repetitive labels and excessive vertical spacing. Make the experience thumb friendly and ensure all touch targets are appropriately sized.
+>
+> Move the demo scenario controls and analytics inspector outside the phone frame on desktop as collapsible presenter panels. Keep fictional scenario controls separate from the actual member experience.
+>
+> Don't add a bottom tab bar or build a full app outside our triage scope. Preserve the corrected decisioning, clinical boundaries, access requirements and analytics.
+>
+> Review every screen at mobile sizes and make sure the experience is consistent throughout, including comparison, guided discovery, assessment, care outcomes, handoffs and completion.
+>
+> Keep this as the same lightweight web-hosted prototype simulating a native app, no need to migrate to React Native or build an actual iOS binary.
+>
+> Run visual and functional checks, update the design spec and prompt diary, commit to Github and release the existing Site.
+
+**Output.** Added the desktop iPhone frame, frameless mobile layout, compact navigation, pinned action tray, contextual sheets and separate presenter surface. Retained the existing care engine and analytics. The comparison uses shorter service, access and commitment copy, with the full terms available on the pathway.
+
+**Verification.** All 23 journey tests and the production build passed. See [mobile shell evidence](TEST_PLAN.md#mobile-shell-visual-and-functional-checks).

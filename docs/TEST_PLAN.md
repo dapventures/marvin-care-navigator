@@ -133,3 +133,17 @@ Recorded 2026-12-02. This audit supersedes earlier assessments of when clinical 
 | Focus and safety | Browser measured heading focus after pointer and keyboard navigation. Pointer navigation had no outline, while keyboard navigation retained a solid outline on the focused heading. The urgent scenario showed the existing resources and stopped member actions. |
 | Analytics | Browser showed separate timings for first care information, assessment submission, interaction and simulated activation. Automated timestamp assertions distinguished all four, including pending without activation. Education, deferral and mock actions do not produce actual revenue. |
 | Build | All 23 automated tests and the production build passed. |
+
+## Mobile shell visual and functional checks
+
+Recorded 2026-12-02. Browser checks used viewport emulation against the production build.
+
+| Coverage | Evidence |
+|---|---|
+| Desktop handset | Measured a 390 × 844 screen at a 1280 × 900 browser viewport. Checked handset chrome, the off-device presenter panels and a sheet anchored to the handset. |
+| Frameless mobile | Checked the 320 × 568, 390 × 844 and 430 × 932 layouts. The phone chrome was hidden and the content fit without horizontal overflow. At 320 × 568, scrolling to the last comparison card moved the internal content 371.5 px and left the bottom action tray in place. |
+| Welcome, comparison and discovery | Inspected welcome and comparison, then traversed intent, CBT motivation, unsure concerns and goal, learning and defer/return. Direct comparison showed education without an assessment. |
+| Assessment and outcomes | Traversed assessment start, all reportable context, submission, pending, unavailable review, result and edited-context re-review. Checked the urgent stop and its existing resources. |
+| Handoffs and completion | Completed independent CBT, simulated therapy booking, medication referral, existing Marvin therapist review and updated review. Confirmed navigation and reset within the shared shell. |
+| Sheets, focus and presenter | Confirmed keyboard-visible heading focus, focus inside a contextual sheet, Escape dismissal with focus restoration, and Done dismissal. Opened both presenter surfaces and confirmed mobile scenario changes returned to a fixed member viewport. The separate inspector retained its timing and revenue readouts. No browser console errors in the final desktop check. |
+| Build | All 23 automated journey tests and the production build passed. |

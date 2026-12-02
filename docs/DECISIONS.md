@@ -36,3 +36,4 @@
 | D33 | Separate browsing, discovery, assessment and fulfillment | A new enrollment begins without clinical or member context. Care information is immediately available and assessment requires member action. |
 | D34 | Keep fixture review responses outside the navigation reducer | Fixtures suggest uncommitted selections and can answer a pending assessment. They never determine question order or establish clinical suitability. |
 | D35 | Preserve submitted snapshots and record assessment milestones separately | Changed clinical context invalidates a pending submission or flags a released finding for re-review. Care information, submission and mock activation use distinct events. |
+| D36 | Use a single native-style member shell across all journey steps | A decorative desktop handset frames the app. Mobile uses the available viewport and its safe areas. Presenter controls stay in a separate surface. |
