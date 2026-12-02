@@ -62,8 +62,13 @@ export type DemoCommand = Exclude<FlowAction, { type: 'assessment_review_respons
   | { type: 'account'; visit: AccountVisit }
 export type DemoAction = { action: DemoCommand; at: string; nextSessionId?: string }
 
+function accountForFixture(fixture: FixtureId) {
+  const { entry, recordedRelationships, urgent, reviewBeforeCbt } = getFixture(fixture)
+  return initialAccount(entry, recordedRelationships, urgent, reviewBeforeCbt)
+}
+
 export function initialDemo(sessionId: string): DemoState {
-  return { ...initialAccount(), fixture: 'review', sessionId, events: [], metrics: {}, accounts: {} }
+  return { ...accountForFixture('review'), fixture: 'review', sessionId, events: [], metrics: {}, accounts: {} }
 }
 
 function completionCategory(destination: Destination, action: string): Category {
@@ -101,7 +106,6 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
   if (action.type === 'fixture') {
     if (!Object.hasOwn(fixtures, action.fixture) || action.fixture === state.fixture) return state
     const fixture = action.fixture
-    const scenario = getFixture(fixture)
     const { kind, surface, saved, flow: previousFlow } = state
     const accounts = {
       ...state.accounts,
@@ -111,7 +115,7 @@ export function reduceDemo(state: DemoState, { action, at, nextSessionId }: Demo
       },
     }
     const stored = accounts[fixture]
-    const account = stored?.account ?? initialAccount(scenario.entry, scenario.recordedRelationships, scenario.urgent)
+    const account = stored?.account ?? accountForFixture(fixture)
     const step = account.surface === 'home' ? 'member_home' : currentVisit(account.flow).step
     const events: AnalyticsEvent[] = [...(stored?.events ?? []), { name: 'demo_fixture_changed', at, step, scope: 'demo', fixture }]
     if (step === 'urgent') events.push({ name: 'safety_override', at, step, scope: 'demo' })

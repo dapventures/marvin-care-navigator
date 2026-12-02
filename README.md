@@ -36,7 +36,7 @@ GitHub is the canonical source. A Sites release builds `dist/` from the GitHub r
 
 - [Product brief](docs/PRODUCT_BRIEF.md)
 - [Account lifecycle and medication access](docs/FLOW_SPEC.md#account-lifecycle-and-medication-access)
-- [Test evidence](docs/TEST_PLAN.md#account-lifecycle-and-medication-access-checks)
+- [Screen-by-screen test evidence](docs/TEST_PLAN.md#screen-by-screen-viewport-audit)
 - [Production limitations](docs/PRODUCTION_LIMITATIONS.md)
 - [Actual prompt diary](docs/PROMPT_DIARY.md)
 - [Build plan](docs/BUILD_PLAN.md) · [Backlog](docs/BACKLOG.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Decision log](docs/DECISIONS.md)

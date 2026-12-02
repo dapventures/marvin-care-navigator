@@ -40,3 +40,5 @@
 | D37 | Separate the fictional account, discovery position and submitted assessment | Save and exit restores confirmed navigation. Start fresh drops discovery and unsubmitted drafts. Submitted snapshots and findings remain tied to the in-memory sample account. |
 | D38 | Route medication interest, clinical review and access independently | Pure education has no gate. Clinical review governs simulated access. Confirmed relationships determine relevant inquiries, and only a Marvin therapist can supply the program referral. |
 | D39 | Measure exit, explicit defer, resume, restart and activation independently | Recovery prompts require consent and a signed-in return. The prototype records only local events and sends no reminders. |
+| D40 | Keep standard mobile steps within one screen | Compact controls and contextual sheets keep primary information visible. Small and enlarged-text layouts retain scrolling. |
+| D41 | Keep fictional CBT review case-specific | Ordinary CBT preview proceeds without assessment. Explicit review fixtures and established clinical review findings retain precedence. |

@@ -26,7 +26,7 @@ type Visit = {
   feedback?: Feedback
   barrier?: string
 }
-export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment; recordedRelationships: readonly CareRelationship[] }
+export type FlowState = { history: Visit[]; cursor: number; assessment: Assessment; reviewBeforeCbt: boolean; recordedRelationships: readonly CareRelationship[] }
 export type FlowAction =
   | { type: 'answer'; choice: string }
   | { type: 'multiple'; choices: readonly string[] }
@@ -38,9 +38,9 @@ export type FlowAction =
   | { type: 'back' }
   | { type: 'reset' }
 
-export function initialFlow(urgent = false, recordedRelationships: readonly CareRelationship[] = []): FlowState {
+export function initialFlow(urgent = false, recordedRelationships: readonly CareRelationship[] = [], reviewBeforeCbt = false): FlowState {
   const step = urgent ? 'urgent' : 'welcome'
-  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' }, recordedRelationships }
+  return { history: [{ step }], cursor: 0, assessment: { status: 'not_started' }, recordedRelationships, reviewBeforeCbt }
 }
 
 export function currentVisit(state: FlowState) {
@@ -191,8 +191,13 @@ function accessStep(state: FlowState, pathway: PathwayId, reviewing: boolean): V
   return { step, pathway, reviewing }
 }
 
+function requiresAssessment(state: FlowState, pathway: PathwayId) {
+  return pathway !== 'cbt' || state.reviewBeforeCbt || Boolean(reviewDestination(state))
+}
+
 function proceed(state: FlowState, pathway: PathwayId, reviewing = false): Visit {
   if (reviewing && reviewDestination(state)) return accessStep(state, pathway, true)
+  if (!requiresAssessment(state, pathway)) return accessStep(state, pathway, false)
   if (pathway === 'medication_management' && !['current', 'access'].includes(answerId(state, 'medication') ?? '')) {
     return { step: 'medication', pathway }
   }
@@ -274,7 +279,7 @@ export function transition(state: FlowState, action: FlowAction): FlowState {
   const visit = currentVisit(state)
   const { step, pathway, reviewing } = visit
   if (action.type === 'reset') {
-    const fresh = initialFlow(step === 'urgent', state.recordedRelationships)
+    const fresh = initialFlow(step === 'urgent', state.recordedRelationships, state.reviewBeforeCbt)
     return 'submitted' in state.assessment ? { ...fresh, assessment: state.assessment } : fresh
   }
   if (step === 'urgent') return state
@@ -341,7 +346,7 @@ export function transition(state: FlowState, action: FlowAction): FlowState {
   if (step === 'deferred' && choice === 'finish') return move(state, choice, { step: 'finished', pathway })
   if (step === 'handoff') {
     const destination = getDestination(state)
-    if (destination && (reviewing ? isReview(destination) : state.assessment.status === 'result_available' && !reviewDestination(state)) &&
+    if (destination && (reviewing ? isReview(destination) : !requiresAssessment(state, pathway) || (state.assessment.status === 'result_available' && !reviewDestination(state))) &&
         getHandoffChoices(destination, getSignals(state)).some(({ id }) => id === choice)) {
       return move(state, choice, { step: 'complete', pathway, reviewing })
     }

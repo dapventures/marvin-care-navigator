@@ -160,3 +160,82 @@ Recorded 2026-12-02. Browser walkthroughs used the 390 × 844 mobile viewport ag
 | Existing Marvin and undisclosed care | Browser entered a recorded Marvin member account and completed the simulated therapist referral inquiry. A separate existing-account case showed the multi-select question only after assessment. Outside therapy and a prescriber could be selected together and resumed on the access screen. Tests covered no provider, current medication, multiple provider types and exclusive responses. |
 | Lifecycle analytics and shell | Browser confirmed the close sheet was aligned to the mobile screen and had focus. The inspector showed exit, explicit deferral, resume, restart, simulated activation and actual revenue. Automated tests checked separate event counts, elapsed time and zero revenue. No browser console errors. |
 | Build and regressions | All 31 automated tests and the production build passed. Tests include the existing urgent override and approved assessment gates. |
+
+## Screen-by-screen viewport audit
+
+Recorded 2026-12-02. Rendered 66 reachable screen variants using the real React views and states reached through the flow reducer. Chromium measured each variant at five viewport sizes and at 200% root text on the 390 × 844 viewport, for 396 measurements. The audit used a temporary local harness. Production-build browser walkthroughs also exercised the actual controls.
+
+**Result.** At 390 × 844, 375 × 667, 393 × 852 and 430 × 932, every measured screen had zero vertical overflow and every response or pathway card and primary action was visible. At 320 × 568, 11 variants used the scroll fallback. At 200% text, 60 used it. Every pinned action stayed in the viewport. Every measured response card, action and context trigger met the 44 px minimum. No variant had horizontal overflow.
+
+**Functional checks.** At 320 × 568, focusing the last concern scrolled the content 182 px while Continue stayed in place and submitted the response. At 200% text, the same option was reachable after about 834 px of internal scrolling, with Continue still pinned. The enlarged coverage sheet accepted focus, scrolled vertically and closed with Escape. At 375 × 667, all five medication handoff choices fit and the outside-therapist inquiry completed. Browser walkthroughs separately checked the direct ordinary CBT preview, the CBT-first psychiatric review including save and resume, assessment detail, feedback and deferral. All 33 automated regression tests and the production build passed.
+
+The size columns show `scrollHeight − clientHeight` in CSS pixels. **Cards** counts initial response or pathway cards. **Tray** includes the primary action and optional Skip where applicable. A zero-action screen uses header navigation or the urgent resource copy. The final column lists cards requiring scroll at 320 × 568 and at 200% text, respectively. All other sizes showed every card immediately.
+
+| Screen variant | Cards | Tray | 390 × 844 | 375 × 667 | 393 × 852 | 430 × 932 | 320 × 568 | 390 × 844 at 200% | Cards below fold, 320 / 200% |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Welcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 370 | 0 / 0 |
+| Member home | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Member home with Marvin therapist | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Returning member home | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Initial intent | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 459 | 0 / 3 |
+| CBT motivation | 6 | 2 | 0 | 0 | 0 | 0 | 43 | 825 | 1 / 5 |
+| Resume at question | 6 | 2 | 0 | 0 | 0 | 0 | 43 | 825 | 1 / 5 |
+| Concerns | 9 | 1 | 0 | 0 | 0 | 0 | 182 | 834 | 3 / 7 |
+| Goals after concerns | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 579 | 0 / 4 |
+| Comparison | 3 | 1 | 0 | 0 | 0 | 0 | 13 | 706 | 0 / 3 |
+| Guided comparison | 3 | 1 | 0 | 0 | 0 | 0 | 13 | 767 | 0 / 3 |
+| Benefits comparison | 3 | 1 | 0 | 0 | 0 | 0 | 13 | 706 | 0 / 3 |
+| CBT outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 108 | 0 / 0 |
+| CBT learning-first outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 108 | 0 / 0 |
+| CBT alongside care | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 253 | 0 / 0 |
+| CBT cost outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 108 | 0 / 0 |
+| Therapy outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 6 | 0 / 0 |
+| Medication outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 169 | 0 / 0 |
+| Medication intent | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 417 | 0 / 3 |
+| CBT education | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 117 | 0 / 0 |
+| Therapy education | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 105 | 0 / 0 |
+| Medication education | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 493 | 0 / 0 |
+| Education with optional help | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 233 | 0 / 0 |
+| Deferred | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 191 | 0 / 0 |
+| Deferred with barrier | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 306 | 0 / 0 |
+| Finished for now | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Assessment introduction | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 / 0 |
+| Assessment concerns | 9 | 1 | 0 | 0 | 0 | 0 | 182 | 834 | 3 / 7 |
+| Assessment resume introduction | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 / 0 |
+| Functional impact | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 623 | 0 / 4 |
+| Current support | 7 | 2 | 0 | 0 | 0 | 0 | 57 | 610 | 1 / 6 |
+| Support helpfulness | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 441 | 0 / 4 |
+| Assessment submission with answers | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 14 | 0 / 0 |
+| Assessment submission without answers | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Assessment pending | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 83 | 0 / 0 |
+| Pending member home | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 70 | 0 / 0 |
+| Resume pending assessment | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 83 | 0 / 0 |
+| Submitted assessment review | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 137 | 0 / 0 |
+| Pending with no result available | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 202 | 0 / 0 |
+| Edited pending assessment summary | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 75 | 0 / 0 |
+| Pending with edited answers | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 228 | 0 / 0 |
+| Psychiatric review result | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 276 | 0 / 0 |
+| Result kept on member home | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 115 | 0 / 0 |
+| Re-review result | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 365 | 0 / 0 |
+| Psychiatric review outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 684 | 0 / 0 |
+| Re-review outcome | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 478 | 0 / 0 |
+| Psychiatric review education | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 358 | 0 / 0 |
+| Re-review education | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 202 | 0 / 0 |
+| Therapist relationships | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 485 | 0 / 4 |
+| Access team review handoff | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 160 | 0 / 0 |
+| Review completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 | 0 / 0 |
+| Marvin therapist review handoff | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 285 | 0 / 0 |
+| Re-review handoff | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 127 | 0 / 0 |
+| Re-review completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 | 0 / 0 |
+| No additional review result | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 322 | 0 / 0 |
+| First therapy handoff | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 248 | 0 / 2 |
+| Therapy completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 82 | 0 / 0 |
+| Existing therapy handoff | 3 | 1 | 0 | 0 | 0 | 0 | 20 | 740 | 0 / 3 |
+| Therapy continuity completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 82 | 0 / 0 |
+| Medication care relationships | 6 | 1 | 0 | 0 | 0 | 0 | 20 | 546 | 1 / 4 |
+| Medication referral handoff, all roles | 5 | 1 | 0 | 0 | 0 | 0 | 137 | 1028 | 2 / 5 |
+| Medication inquiry completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 127 | 0 / 0 |
+| Current medication handoff | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 582 | 0 / 2 |
+| Ordinary CBT handoff | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 26 | 0 / 0 |
+| Ordinary CBT completion | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 |
+| Urgent support | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 | 0 / 0 |

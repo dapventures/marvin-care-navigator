@@ -26,20 +26,28 @@ test('direct comparison logs immediate useful information with no clinical event
 })
 
 test('useful care information, first interaction, submission and activation have distinct times', () => {
-  const demo = run(choose('independent'), [
+  const demo = run(initialDemo('test'), [
     'guided', 'independent', 'time', 'learn', 'proceed', 'start_assessment', decline,
-    'submit_assessment', 'check_assessment', 'continue', 'open_resource',
+    'submit_assessment', 'check_assessment', 'continue', 'proceed', multiple('none'), 'request_review',
   ])
-  assert.deepEqual(demo.metrics.independent, {
-    questions: 2, usefulCareInfoMs: 2000, firstInteractionMs: 3000, assessmentCompletedMs: 7000, pathwayActivationMs: 10000,
+  assert.deepEqual(demo.metrics.review, {
+    questions: 2, usefulCareInfoMs: 2000, firstInteractionMs: 3000, assessmentCompletedMs: 7000, pathwayActivationMs: 12000,
   })
   assert.equal(demo.events.find(({ name }) => name === 'assessment_submitted').scope, 'demo')
   assert.equal(demo.events.find(({ name }) => name === 'screening_result_viewed').scope, 'demo')
+  assert.equal(demo.events.find(({ phase }) => phase === 'completed').category, 'clinical_review')
+})
+
+test('ordinary CBT activation does not log an assessment event', () => {
+  const demo = run(choose('independent'), ['guided', 'independent', 'time', 'proceed', 'open_resource'])
+  assert.equal(demo.metrics.independent.assessmentCompletedMs, undefined)
+  assert.equal(demo.metrics.independent.pathwayActivationMs, 4000)
   assert.equal(demo.events.find(({ phase }) => phase === 'completed').category, 'self_guided_activation')
+  assert.equal(demo.events.some(({ name }) => name.startsWith('assessment_')), false)
 })
 
 test('a pending submission can be measured even when no result or activation is available', () => {
-  const demo = run(choose('unsure'), ['explore', 'cbt', 'proceed', 'start_assessment', decline, 'submit_assessment', 'check_assessment'])
+  const demo = run(choose('unsure'), ['explore', 'therapy', 'proceed', 'start_assessment', decline, 'submit_assessment', 'check_assessment'])
   assert.equal(demo.metrics.unsure.assessmentCompletedMs, 5000)
   assert.equal(demo.metrics.unsure.pathwayActivationMs, undefined)
   assert.equal(names(demo).includes('screening_result_viewed'), false)
@@ -147,13 +155,12 @@ test('scenario switching keeps each fictional submission isolated and preserves 
 test('analytics separates deferral, exit, resume, restart and completed activation', () => {
   const demo = run(choose('independent'), [
     'explore', 'cbt', { type: 'defer' }, account('save_exit'), account('resume'),
-    account('save_exit'), account('restart'), 'explore', 'cbt', 'proceed', 'start_assessment',
-    decline, 'submit_assessment', 'check_assessment', 'continue', 'open_resource',
+    account('save_exit'), account('restart'), 'explore', 'cbt', 'proceed', 'open_resource',
   ])
   for (const [name, count] of [
     ['journey_exited', 2], ['action_deferred', 1], ['journey_resumed', 1],
     ['journey_restarted', 1], ['pathway_activated', 1],
   ]) assert.equal(names(demo).filter((event) => event === name).length, count)
-  assert.equal(demo.metrics.independent.pathwayActivationMs, 8000)
+  assert.equal(demo.metrics.independent.pathwayActivationMs, 3000)
   assert.equal(names(demo).some((event) => event.includes('revenue')), false)
 })

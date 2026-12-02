@@ -34,22 +34,10 @@ function GuideIllustration() {
 }
 
 
-const comparisonCopy: Record<string, { detail: string; access: string; commitment: string }> = {
-  cbt: {
-    detail: 'Use CBT tools at your own pace.',
-    access: 'No cost in this sample benefit. No appointment.',
-    commitment: 'Work on your own schedule.',
-  },
-  therapy: {
-    detail: 'Talk one-on-one with a therapist.',
-    access: 'Explore a first visit or follow up. Check coverage and copay.',
-    commitment: 'Set aside time for appointments.',
-  },
-  medication_management: {
-    detail: 'Discuss medication options with a prescriber.',
-    access: 'A Marvin therapist referral is required. Check plan costs.',
-    commitment: 'Continue Marvin therapy during the program.',
-  },
+const comparisonCopy: Record<string, string> = {
+  cbt: 'Use CBT tools at your own pace.',
+  therapy: 'Talk one-on-one with a therapist.',
+  medication_management: 'Discuss options with a prescriber.',
 }
 
 function ChoiceContent({ choice }: { choice: Choice }) {
@@ -86,9 +74,10 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
       else dispatch({ type: 'answer', choice: singleChoice?.id ?? selected })
     }}>
       {!singleChoice && (
-        <fieldset className="choices" aria-labelledby="flow-heading" aria-describedby="question-prompt">
+        <fieldset className={question.compactGrid ? 'choices compact-choices' : 'choices'}
+          aria-labelledby="flow-heading" aria-describedby={question.prompt ? 'question-prompt' : undefined}>
           {question.choices.map((choice) => (
-            <label className="choice-card" key={choice.id}>
+            <label className={choice.wide ? 'choice-card choice-wide' : 'choice-card'} key={choice.id}>
               <input type={question.multiple ? 'checkbox' : 'radio'} name="answer" value={choice.id}
                 checked={question.multiple ? checked.includes(choice.id) : selected === choice.id}
                 onChange={() => question.multiple ? toggle(choice.id) : setSelected(choice.id)} />
@@ -103,7 +92,7 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
         </button>
         {question.optional && (
           <button className="button quiet" type="button" onClick={() => dispatch({ type: 'skip' })}>
-            Skip this question
+            Skip
           </button>
         )}
       </ScreenActions>
@@ -134,14 +123,16 @@ function DemoControls({ fixture, dispatch }: { fixture: FixtureId; dispatch: Dis
   )
 }
 
-function StepHeading({ title, heading }: {
+function StepHeading({ title, heading, companion = true }: {
   title: string
   heading: Ref<HTMLHeadingElement>
+  companion?: boolean
 }) {
   return (
-    <h1 id="flow-heading" tabIndex={-1} ref={heading}>
-      {title}
-    </h1>
+    <div className="step-heading">
+      {companion && <div className="companion-avatar"><GuideIllustration /></div>}
+      <h1 id="flow-heading" tabIndex={-1} ref={heading}>{title}</h1>
+    </div>
   )
 }
 
@@ -203,51 +194,39 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   const pathway = getCareCopy(destination, signals)
   const choose = (choice: string) => dispatch({ type: 'answer', choice })
 
+  const learningFirst = destination === 'cbt' && ['readiness', 'browsing'].includes(signals.motivation ?? '')
+  const showBenefitDetails = signals.motivation === 'cost' || signals.goal === 'benefits' || signals.intent === 'benefits'
+
   return (
     <>
-      {clinical && <p className="guide-label">Clinical next step</p>}
       <StepHeading title={pathway.title} heading={heading} />
-      {clinical && signals.preference === 'cbt' && (
-        <p className="intro">You’re interested in self-guided CBT.</p>
-      )}
-      {clinical && signals.helpfulness === 'insufficient' && (
-        <p className="intro">You shared that your current support helps and you still need more support.</p>
-      )}
       <p className="intro">{pathway.description}</p>
-      {isPathway(destination) && (
-        <>
-          <p className="intro">{pathways[destination].access}</p>
-          <ContextSheet title="Access and time commitment">
+      {clinical && signals.preference === 'cbt' && <p className="intro">You came here looking for self-guided CBT.</p>}
+      {destination === 'cbt' && signals.motivation === 'complementary' && (
+        <p className="intro">Use a resource alongside care you already receive.</p>
+      )}
+      <ContextSheet title={isPathway(destination) ? 'Care details' : 'About this next step'}>
+        {isPathway(destination) && (
+          <>
             <p>{pathways[destination].access}</p>
             <p>{pathways[destination].commitment}</p>
-          </ContextSheet>
-        </>
-      )}
-      {destination === 'cbt' && signals.motivation === 'time' && (
-        <p className="intro">You can explore a resource on your own schedule.</p>
-      )}
-      {destination === 'cbt' && signals.motivation === 'complementary' && (
-        <p className="intro">You can explore a resource alongside care you already use.</p>
-      )}
-      <ScreenActions>
-        {destination === 'cbt' && ['readiness', 'browsing'].includes(signals.motivation ?? '') ? (
-          <>
-            <button className="button primary" onClick={() => choose('learn')}>Learn what to expect</button>
-            <button className="button secondary" onClick={() => choose('proceed')}>{pathway.cta}</button>
-          </>
-        ) : (
-          <>
-            <button className="button primary" onClick={() => choose('proceed')}>{pathway.cta}</button>
-            <button className="button secondary" onClick={() => choose('learn')}>Learn what to expect</button>
           </>
         )}
-        <button className="button quiet" onClick={() => dispatch({ type: 'defer' })}>Maybe later</button>
-      </ScreenActions>
-      <AccessHelp barrier={signals.motivation === 'cost' || signals.goal === 'benefits' || signals.intent === 'benefits' ? 'access_cost' : undefined}
-        destination={destination} signals={signals} />
-      <button className="button quiet compare-button" onClick={() => choose('compare')}>Compare support options</button>
-      <ContextSheet title="Does this next step feel relevant? (Optional)">
-        <fieldset className="choices" aria-label="Does this next step feel relevant?">
+        {clinical && signals.helpfulness === 'insufficient' && (
+          <p>You shared that your current support helps and you still need more support.</p>
+        )}
+        {showBenefitDetails && <p>{barrierHelp.access_cost.body}</p>}
+        <button className="button secondary sheet-action" onClick={() => choose(learningFirst ? 'proceed' : 'learn')}>
+          {learningFirst ? pathway.cta : 'Learn what to expect'}
+        </button>
+      </ContextSheet>
+      <ContextSheet title="More options">
+        <div className="sheet-actions">
+          <button className="button secondary" onClick={() => choose('compare')}>Compare support options</button>
+          <button className="button quiet" onClick={() => dispatch({ type: 'defer' })}>Maybe later</button>
+        </div>
+        <fieldset className="choices">
+          <legend>Does this next step feel relevant? (Optional)</legend>
           {feedbackChoices.map(({ id, label: option }) => (
             <label className="choice-card" key={id}>
               <input type="radio" name="relevance" checked={feedback === id}
@@ -257,6 +236,11 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
           ))}
         </fieldset>
       </ContextSheet>
+      <ScreenActions>
+        <button className="button primary" onClick={() => choose(learningFirst ? 'learn' : 'proceed')}>
+          {learningFirst ? 'Learn what to expect' : pathway.cta}
+        </button>
+      </ScreenActions>
     </>
   )
 }
@@ -279,20 +263,22 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
 
   return (
     <>
-      <p className="guide-label">{question.section}</p>
       <StepHeading title={question.title} heading={heading} />
       <p className="intro" id="question-prompt">{question.prompt}</p>
-      {destination !== 'cbt' && intake.length > 0 && (
-        <ContextSheet title="What you could bring up">
-          <IntakeDetails items={intake} />
-        </ContextSheet>
-      )}
       <QuestionControls key={destination} question={question} answer={answer} dispatch={dispatch}
         submitLabel={destination === 'therapy' ? 'Simulate booking'
           : destination === 'existing_therapy' ? 'Simulate the follow-up' : 'Simulate this inquiry'} />
-      <button className="button quiet compare-button" onClick={() => dispatch({ type: 'answer', choice: 'compare' })}>
-        Compare support options
-      </button>
+      <ContextSheet title="More options">
+        {destination !== 'cbt' && intake.length > 0 && (
+          <section className="sheet-section">
+            <h3>What you could bring up</h3>
+            <IntakeDetails items={intake} />
+          </section>
+        )}
+        <button className="button secondary sheet-action" onClick={() => dispatch({ type: 'answer', choice: 'compare' })}>
+          Compare support options
+        </button>
+      </ContextSheet>
     </>
   )
 }
@@ -328,7 +314,6 @@ function App() {
   const learning = step === 'learn' ? destination : undefined
   const assessment = state.assessment
   const guidedComparison = signals.goal === 'orientation'
-  const accessHelper = signals.intent === 'benefits' || signals.goal === 'benefits' ? 'access_cost' : undefined
   const assessmentSummary = step === 'assessment_submit' ? getIntakeSummary(state) : []
   const finalChoice = destination && getHandoffChoices(destination, signals).find(({ id }) => id === signals.finalAction)
 
@@ -346,7 +331,6 @@ function App() {
         <div key={screenKey} className="screen-enter">
         {atHome ? (
           <section className="flow-content" aria-labelledby="flow-heading">
-            <div className="companion-avatar"><GuideIllustration /></div>
             <StepHeading title="Your member home" heading={heading} />
             <p className="intro">{demo.saved ? 'Your care discovery progress is saved for this demo session.' : 'Explore care options whenever it’s useful to you.'}</p>
             {state.recordedRelationships.includes('marvin') && <p className="intro">Your sample account has a current Marvin therapist.</p>}
@@ -354,12 +338,10 @@ function App() {
             {(assessment.status === 'result_available' || assessment.status === 're_review_needed') && (
               <p className="intro">Your sample assessment finding is kept separately from discovery progress.</p>
             )}
+            {demo.saved && <button className="button quiet" onClick={() => dispatch({ type: 'account', visit: 'restart' })}>Start fresh</button>}
             <ScreenActions>
               {demo.saved ? (
-                <>
-                  <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'resume' })}>Continue where I left off</button>
-                  <button className="button secondary" onClick={() => dispatch({ type: 'account', visit: 'restart' })}>Start fresh</button>
-                </>
+                <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'resume' })}>Continue where I left off</button>
               ) : (
                 <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'enter_discovery' })}>Explore care options</button>
               )}
@@ -370,25 +352,20 @@ function App() {
             <div className="stage"><GuideIllustration /></div>
             <div className="welcome-content">
               <h1 id="welcome-heading" tabIndex={-1} ref={heading}>Explore your support options</h1>
-              <p className="intro">Hi, I’m Marvin. I can help you understand the options and find a next step that feels manageable.</p>
+              <p className="intro">Hi, I’m Marvin. I can help you find a next step that feels right for you.</p>
+              <button className="button quiet" onClick={() => choose(entryChoices[1].id)}>{entryChoices[1].label}</button>
               <ScreenActions>
-                {entryChoices.map(({ id, label }, index) => (
-                  <button key={id} className={index === 0 ? 'button primary' : 'button secondary'}
-                    onClick={() => choose(id)}>{label}</button>
-                ))}
+                <button className="button primary" onClick={() => choose(entryChoices[0].id)}>{entryChoices[0].label}</button>
               </ScreenActions>
             </div>
           </section>
         ) : (
           <section className="flow" aria-labelledby="flow-heading">
             <div className="flow-content">
-              {step !== 'urgent' && (
-                <div className="companion-avatar"><GuideIllustration /></div>
-              )}
               {question && (
                 <>
                   <StepHeading title={question.title} heading={heading} />
-                  <p className="intro" id="question-prompt">{question.prompt}</p>
+                  {question.prompt && <p className="intro" id="question-prompt">{question.prompt}</p>}
                   <QuestionControls key={`${demo.fixture}:${state.cursor}:${step}`} question={question} answer={confirmed === undefined ? suggested : confirmed} dispatch={dispatch} />
                 </>
               )}
@@ -396,15 +373,17 @@ function App() {
               {step === 'assessment_intro' && (
                 <>
                   <StepHeading title="Before you take this step" heading={heading} />
-                  <p className="intro">This demo uses fictional answers to show how a simulated assessment and clinician review could work.</p>
+                  <p className="intro">{destination === 'cbt'
+                    ? 'This sample case includes a clinician review before you try CBT.'
+                    : 'Use sample answers for an assessment and simulated clinician review.'}</p>
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('start_assessment')}>
                       {assessment.status === 'in_progress' ? 'Resume sample assessment'
                         : assessment.status === 'pending' ? 'Return to pending assessment'
                           : assessment.status === 'not_started' ? 'Start sample assessment' : 'Continue to assessment result'}
                     </button>
-                    <button className="button quiet" onClick={() => choose('browse')}>Compare support options</button>
                   </ScreenActions>
+                  <button className="button quiet" onClick={() => choose('browse')}>Compare support options</button>
                 </>
               )}
 
@@ -412,8 +391,12 @@ function App() {
                 <>
                   <StepHeading title={(assessment.status === 're_review_needed' || (assessment.status === 'pending' && assessment.contextChanged)) ? 'Check your updated information'
                     : assessment.status === 'in_progress' ? 'Check what you’ll submit' : 'Review your submitted information'} heading={heading} />
-                  {assessmentSummary.length > 0 ? <IntakeDetails items={assessmentSummary} />
-                    : <p className="intro">You haven’t shared any assessment details.</p>}
+                  {assessmentSummary.length > 0 ? (
+                    <>
+                      <p className="intro">Review the answers you shared before continuing.</p>
+                      <ContextSheet title="Your assessment answers"><IntakeDetails items={assessmentSummary} /></ContextSheet>
+                    </>
+                  ) : <p className="intro">You haven’t shared any assessment details.</p>}
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('submit_assessment')}>
                       {assessment.status === 'in_progress' ? 'Submit sample assessment'
@@ -426,13 +409,13 @@ function App() {
               {step === 'assessment_pending' && assessment.status === 'pending' && (
                 <>
                   <StepHeading title="Your sample assessment is pending" heading={heading} />
-                  <p className="intro">The sample assessment was submitted for simulated clinician review.</p>
-                  {assessment.contextChanged && <p className="intro">Your answers have changed since submission. The original submission stays on file, and the updated information will need review.</p>}
-                  {assessment.checked && <p role="status">There’s no clinician-reviewed result available in this scenario yet.</p>}
+                  <p className="intro">Your sample assessment was sent for simulated review.</p>
+                  {assessment.contextChanged && <p className="intro">Your edits need review. The original submission stays on file.</p>}
+                  {assessment.checked && <p role="status">A simulated clinician result isn’t available yet.</p>}
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('check_assessment')}>Check simulated review</button>
-                    <button className="button quiet" onClick={() => choose('browse')}>Compare support options</button>
                   </ScreenActions>
+                  <button className="button quiet" onClick={() => choose('browse')}>Compare support options</button>
                 </>
               )}
 
@@ -457,7 +440,7 @@ function App() {
 
               {step === 'urgent' && (
                 <>
-                  <StepHeading title="Get urgent support" heading={heading} />
+                  <StepHeading title="Get urgent support" heading={heading} companion={false} />
                   <div className="resource-card">
                     <p>If you’re in immediate danger in the U.S., call <strong>911</strong>.</p>
                     <p>For crisis support, call or text <strong>988</strong>.</p>
@@ -469,19 +452,25 @@ function App() {
               {step === 'comparison' && (
                 <>
                   <StepHeading title={guidedComparison ? 'Start with what feels useful' : 'Compare your support options'} heading={heading} />
-                  <p className="intro">{guidedComparison
-                    ? 'Here are the options and what each next step would involve.'
-                    : 'Choose any option to see how it works.'}</p>
+                  <p className="intro">Choose an option to see how it works.</p>
                   <div className="comparison-options">
                     {pathwayChoices.map((choice) => (
                       <button className="alternative-option" key={choice.id} onClick={() => choose(choice.id)}>
                         <span className={`pathway-icon pathway-${choice.id}`} aria-hidden="true" />
-                        <ChoiceContent choice={{ ...choice, ...comparisonCopy[choice.id] }} />
+                        <ChoiceContent choice={{ id: choice.id, label: choice.label, detail: comparisonCopy[choice.id] }} />
                         <i className="row-chevron" aria-hidden="true" />
                       </button>
                     ))}
                   </div>
-                  <AccessHelp barrier={accessHelper} signals={signals} />
+                  <ContextSheet title="Access and coverage">
+                    {Object.values(pathways).map(({ name, access, commitment }) => (
+                      <section className="sheet-section" key={name}>
+                        <h3>{name}</h3>
+                        <p>{access}</p>
+                        <p>{commitment}</p>
+                      </section>
+                    ))}
+                  </ContextSheet>
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('guided')}>Help me decide</button>
                   </ScreenActions>
@@ -499,8 +488,8 @@ function App() {
                   <p className="intro">{learningCopy(learning, signals)}</p>
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('proceed')}>{getCareCopy(learning, signals).cta}</button>
-                    <button className="button quiet" onClick={() => dispatch({ type: 'defer' })}>Maybe later</button>
                   </ScreenActions>
+                  <button className="button quiet" onClick={() => dispatch({ type: 'defer' })}>Maybe later</button>
                   <OptionalProfile question={getBarriers(learning, signals.impact)} value={signals.barrier} dispatch={dispatch} />
                   <AccessHelp barrier={signals.barrier} destination={learning} signals={signals} />
                 </>
@@ -512,9 +501,13 @@ function App() {
                   <p className="intro">You can keep exploring or return to this next step in this session.</p>
                   <ScreenActions>
                     <button className="button primary" onClick={() => choose('return')}>Return to this option</button>
-                    <button className="button secondary" onClick={() => choose('compare')}>Compare support options</button>
-                    <button className="button quiet" onClick={() => choose('finish')}>Finish for now</button>
                   </ScreenActions>
+                  <ContextSheet title="More options">
+                    <div className="sheet-actions">
+                      <button className="button secondary" onClick={() => choose('compare')}>Compare support options</button>
+                      <button className="button quiet" onClick={() => choose('finish')}>Finish for now</button>
+                    </div>
+                  </ContextSheet>
                   <OptionalProfile question={getBarriers(destination, signals.impact)} value={signals.barrier} dispatch={dispatch} />
                   <AccessHelp barrier={signals.barrier} destination={destination} signals={signals} />
                 </>

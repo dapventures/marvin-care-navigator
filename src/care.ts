@@ -28,7 +28,7 @@ export const pathways = {
     access: 'Marvin’s program requires a referral from a Marvin therapist. Confirm coverage and any copay or other costs with your plan.',
     commitment: 'Continue Marvin therapy during the program and discuss any prescriber follow-up.',
     cta: 'Explore access options', handoffTitle: 'Get help with a referral',
-    handoffIntro: 'Marvin’s program requires a referral from a Marvin therapist and continued Marvin therapy. You can also ask about options outside the program and keep your current care.',
+    handoffIntro: 'Marvin’s program requires a Marvin therapist referral and ongoing Marvin therapy. You can keep your current care.',
   },
 } as const
 

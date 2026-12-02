@@ -10,7 +10,7 @@ The post-enrollment flow, mobile shell and fictional account lifecycle are compl
 | Done | TRI-01–TRI-09 | Fictional account and care scenarios, retained assessment snapshots, clinical and urgent precedence, just-in-time multi-provider context, and optional feedback. |
 | Done | ONB-10 | Member home, save and exit, resume and navigation-only restart. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
-| Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. Browser tests checked pointer and keyboard focus, sheets and the mobile shell at three sizes. |
+| Done through M4 | QA-01–QA-05 | Transition tests cover direct and guided entry, submission and pending, re-review, provider fulfillment, action categories and reset. The final browser audit measured 66 screen variants at five viewport sizes and at 200% text. All four standard sizes passed without vertical overflow. |
 | Done | ANA-01, ANA-02 | Local inspector reports seven action categories, zero actual revenue, and question count and time to first useful care information, first interaction, assessment submission and simulated activation by scenario. Lifecycle events distinguish exit, explicit deferral, resume and restart. |
 | Done | DOC-01–DOC-04 | README, spec, prompt diary, production limitations and private Sites release included. |
 

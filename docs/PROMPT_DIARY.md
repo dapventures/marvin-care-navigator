@@ -306,3 +306,29 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Added fictional member entry states, a minimal existing-member home, and save, resume and restart. Preserved submitted snapshots and findings while allowing a fresh discovery draft. Separated education, clinical review and access to medication support. Multiple relationships can be used together and only a confirmed Marvin therapist exposes the Marvin referral route. The inspector shows lifecycle milestones separately. Documented opt-in recovery as a proposal.
 
 **Verification.** All 31 automated tests and the production build passed. Browser checks covered new and returning members, outside care with a prescriber, a Marvin therapist, explicit multi-select, and closing and resuming before and after submission. See [account lifecycle evidence](TEST_PLAN.md#account-lifecycle-and-medication-access-checks).
+
+### PD-020 — Fit the standard mobile journey to one screen (2026-12-02, full prompt)
+
+> The latest lifecycle and medication updates are good. I want to do a final mobile UX pass, specifically eliminate the need to scroll during standard onboarding.
+>
+> Right now the phone shell looks native but the main content still behaves like a scrollable webpage. I want each standard screen to fit within the mobile viewport with the question, all applicable responses and primary action visible at once.
+>
+> Use 390x844 as our reference device. Improve the vertical layout, reduce unnecessary spacing and repeated labels, keep the companion compact during questions and use shorter supporting copy. Maintain readable text and minimum 44px touch targets.
+>
+> For the concerns question use compact multi-select cards in a two-column layout where appropriate. Use full-width cards for longer answers. Make the 3 care pathways visible together with concise descriptions and move detailed information into contextual sheets.
+>
+> Keep primary actions in the bottom action tray. Remove unnecessary stacked CTAs and move secondary education, benefit details, intake history and feedback into contextual sheets or separate detail views. Keep demo controls outside the member screen and use a compact persistent demo indication.
+>
+> Standard welcome, discovery questions, comparison, assessment introduction, submission, pending, outcomes and resume screens should not require scrolling on the reference device. Don't just hide scrollbars or clip content. Allow scrolling for detailed information, required disclosures, small-screen fallback and accessibility when necessary.
+>
+> Review the assessment requirement too. Don't imply that all CBT resource access requires clinical assessment unless that's established. Preserve the CBT-first psychiatric review demonstration and all applicable clinical and safety requirements.
+>
+> Keep the current native phone shell, account lifecycle, medication access logic and analytics. No new features.
+>
+> Test every reachable member screen at 390x844, 375x667, 393x852 and 430x932. Include the 320x568 fallback. Measure actual vertical overflow, verify all response options and primary actions remain visible and test with enlarged text. Record results screen by screen rather than only checking horizontal overflow.
+>
+> Update the design spec, test plan and prompt diary. Run the functional regression tests, commit to Github and release the existing Site.
+
+**Output.** Reduced standard content height, used compact columns only for short concerns, and moved detail and secondary actions to sheets. Kept the bottom tray, full option labels, and natural overflow fallback. Ordinary self-guided CBT goes directly to the simulated handoff. The psychiatric-review cases and known review findings keep their checkpoint.
+
+**Verification.** See [screen-by-screen viewport audit](TEST_PLAN.md#screen-by-screen-viewport-audit).

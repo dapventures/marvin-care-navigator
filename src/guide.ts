@@ -1,4 +1,4 @@
-export type Choice = { id: string; label: string; detail?: string; access?: string; commitment?: string }
+export type Choice = { id: string; label: string; detail?: string; access?: string; commitment?: string; wide?: boolean }
 export type Answer = string | readonly string[] | null
 export type Question = {
   section: string
@@ -7,6 +7,7 @@ export type Question = {
   choices: readonly Choice[]
   optional?: boolean
   multiple?: boolean
+  compactGrid?: boolean
   exclusive?: readonly string[]
 }
 
@@ -22,7 +23,7 @@ const preferNot = choice('prefer_not', 'Prefer not to answer')
 export const questions = {
   intent: {
     section: 'Your goal', title: 'What would you like help with today?',
-    prompt: 'Choose what brought you here.',
+    prompt: '',
     choices: [
       choice('independent', 'Try tools on my own'), choice('therapy', 'Talk with a therapist'),
       choice('medication', 'Get help with medication questions'), choice('unsure', 'Figure out where to start'),
@@ -31,7 +32,7 @@ export const questions = {
   },
   goal: {
     section: 'Your goal', title: 'What are you hoping Marvin can help with today?',
-    prompt: 'Choose what would be most useful right now.',
+    prompt: '',
     choices: [
       choice('resource', 'Try something I can do on my own'),
       choice('talk', 'See what talking with a therapist would involve'),
@@ -41,22 +42,24 @@ export const questions = {
   },
   concerns: {
     section: 'Your goal', title: 'What’s been on your mind?',
-    prompt: 'Select all that apply.', multiple: true, exclusive: ['prefer_not'],
+    prompt: 'Select all that apply.', multiple: true, compactGrid: true, exclusive: ['prefer_not'],
     choices: [
-      choice('work_stress', 'Stress from work or shifts'), choice('anxiety', 'Worry or anxiety'), choice('low_mood', 'Feeling down or low'),
-      choice('sleep', 'Trouble sleeping or resting'), choice('difficult_experiences', 'Coping with a difficult experience'),
-      choice('personal_challenges', 'Challenges in my personal life'), choice('existing_concern', 'An ongoing mental health concern'),
-      choice('other', 'Something else'), preferNot,
+      choice('work_stress', 'Work stress'), choice('anxiety', 'Worry or anxiety'),
+      choice('low_mood', 'Low mood'), choice('sleep', 'Trouble sleeping'),
+      choice('personal_challenges', 'Personal challenges'), choice('other', 'Something else'),
+      { ...choice('difficult_experiences', 'Coping with a difficult experience'), wide: true },
+      { ...choice('existing_concern', 'An ongoing mental health concern'), wide: true },
+      { ...preferNot, wide: true },
     ],
   },
   impact: {
     section: 'Your context', title: 'How have these concerns affected your day-to-day activities?',
-    prompt: 'Choose what feels closest to your experience.', optional: true,
+    prompt: '', optional: true,
     choices: [choice('little', 'My usual activities are unchanged'), choice('somewhat', 'Some activities take more effort'), choice('substantial', 'I’m having trouble keeping up with usual activities'), unsure],
   },
   therapy_context: {
     section: 'Your context', title: 'Which therapists are you working with?',
-    prompt: 'Select all that apply so we can show the right access options.',
+    prompt: 'Select all that apply.',
     multiple: true, exclusive: ['none', 'prefer_not'],
     choices: [
       choice('marvin', 'A Marvin therapist'), choice('outside', 'A therapist outside Marvin'),
@@ -66,7 +69,7 @@ export const questions = {
   },
   medication_context: {
     section: 'Your context', title: 'Who is part of your care today?',
-    prompt: 'Select all that apply. This helps us show who you could ask.',
+    prompt: 'Select all that apply.',
     multiple: true, exclusive: ['none', 'prefer_not'],
     choices: [
       choice('marvin', 'A Marvin therapist'), choice('outside', 'A therapist outside Marvin'),
@@ -85,7 +88,7 @@ export const questions = {
   },
   helpfulness: {
     section: 'Your context', title: 'How is your current support working for you?',
-    prompt: 'Think about the support you’re receiving now.', optional: true,
+    prompt: '', optional: true,
     choices: [
       choice('meeting', 'It’s meeting my needs'), choice('insufficient', 'It helps, but I still need more support'),
       choice('not_helpful', 'It hasn’t been helpful'), choice('changed', 'My needs have changed'), unsure,
@@ -93,7 +96,7 @@ export const questions = {
   },
   medication: {
     section: 'Your goal', title: 'What would you like to do about medication?',
-    prompt: 'Choose the kind of help you want.',
+    prompt: '',
     choices: [
       choice('information', 'Just learn how medication management works'),
       choice('current', 'Ask about medication I already take'),
@@ -102,7 +105,7 @@ export const questions = {
   },
   motivation: {
     section: 'Your next step', title: 'What appeals to you about self-guided support?',
-    prompt: 'Choose what matters most to you right now.', optional: true,
+    prompt: '', optional: true,
     choices: [
       choice('independence', 'I prefer to work independently'),
       choice('readiness', 'I’m not ready to meet with someone yet'),

@@ -65,9 +65,9 @@ export function MobileShell({ children, presenter, onBack, onSaveExit }: {
           <footer className="app-footer">
             <div className="screen-actions" ref={setActions} />
             <div className="app-caption">
-              <p className="demo-notice"><strong>Fictional demo</strong><span aria-hidden="true">·</span> Use sample information only</p>
+              <p className="demo-notice">Fictional demo</p>
               <button className="mobile-presenter-trigger nav-control" ref={launcher}
-                aria-controls="presenter-tools" aria-expanded={presenting} onClick={() => setPresenting(true)}>Presenter tools</button>
+                aria-label="Presenter tools" aria-controls="presenter-tools" aria-expanded={presenting} onClick={() => setPresenting(true)}>Presenter</button>
             </div>
           </footer>
           <div className="device-home" aria-hidden="true"><span /></div>
