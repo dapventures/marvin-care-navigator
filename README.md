@@ -1,64 +1,28 @@
-# marvin-care-navigator
-
 # Marvin Care Navigator
 
-An interactive product prototype exploring how Marvin Behavioral Health could help members discover appropriate mental health support through adaptive, companion-led onboarding.
+Independent interview case study prototype exploring adaptive, companion-led mental health care discovery for healthcare professionals.
 
-## Overview
+**Status:** Product specification established; implementation and testing pending.
 
-Marvin Care Navigator replaces unguided care selection with a structured, personalized experience that helps members understand their options, express their preferences and take appropriate next steps.
+## Product direction
+Help members discover appropriate support through selectable responses, conditional branching and clear next steps. AI assists development, not runtime clinical decisions.
 
-The prototype explores three interconnected growth opportunities:
+The broader strategy covers benefit discovery, personalized activation and early value/adaptive engagement. The demo focuses on one post-enrollment care discovery flow.
 
-- Benefit discovery and qualified acquisition
-- Personalized care discovery and activation
-- Early value realization and adaptive engagement
-
-## Prototype scope
-
-The demonstration focuses on initial care discovery using selectable responses and conditional branching.
-
-It includes fictional scenarios illustrating:
-
-- Self-guided CBT support
-- Access to human therapy
-- Referral for clinical review
-- Urgent safety escalation
-
-## Product principles
-
-- Human-first, AI-enabled
-- Member choice and autonomy
-- Progressive personalization
-- Clinically governed care navigation
-- Measurable, structured interactions
-- Rapid, iterative product development
+## Documentation
+- [Product brief](docs/PRODUCT_BRIEF.md)
+- [Build plan](docs/BUILD_PLAN.md)
+- [Backlog](docs/BACKLOG.md)
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Flow specification](docs/FLOW_SPEC.md)
+- [Decision log](docs/DECISIONS.md)
+- [Prompt diary](docs/PROMPT_DIARY.md)
+- [Prompt library](docs/PROMPT_LIBRARY.md)
+- [Test plan](docs/TEST_PLAN.md)
+- [Coding agent instructions](AGENTS.md)
 
 ## Technical approach
-
-A lightweight, mobile-first frontend with configuration-driven question flows, deterministic branching and simulated service handoffs.
-
-No live AI inference, backend, authentication or real patient data is required.
-
-## Development
-
-This prototype is being developed using ChatGPT and AI-assisted coding tools. The repository includes product requirements, prioritization, implementation plans, acceptance criteria and a record of AI-assisted development.
-
-## Project documentation
-
-- Product brief
-- Build plan
-- Prioritized backlog
-- Flow specification
-- Design system
-- Product decision log
-- Prompt diary
-- Test plan
+Proposed React/TypeScript frontend, configuration-driven flow, deterministic fictional routing and in-memory event log. No backend, authentication, runtime LLM or external integrations. Run instructions and demo link will be added after implementation and verification.
 
 ## Limitations
-
-This is an independent interview case study prototype, not an official Marvin product or a clinically validated assessment tool.
-
-All member scenarios are fictional. Clinical routing, integrations and treatment decisions would require appropriate clinical, engineering, security and privacy validation before production use.
-
-Do not enter real personal or health information.
+Not affiliated with or endorsed by Marvin. Not a clinical assessment or treatment tool. All examples are fictional. Do not enter real health or personal information. Production deployment requires clinical, privacy, security and accessibility review. No confidential assignment data is included.

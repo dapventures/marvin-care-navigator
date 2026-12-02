@@ -1,0 +1,13 @@
+# Flow specification
+## Entry
+Clearly label independent fictional demo; choose a fictional persona or explore a sample journey. No real health input. Simulate post-enrollment entry. Offer guided start or direct exploration.
+## States
+welcome → fictional safety gate → intent → conditional context → support preference → options → mock handoff → reset. Direct exploration still passes safety gate. Urgent fictional flag overrides all ordinary states and outcomes. Show US 988 for crisis support and 911 for immediate danger, without claiming monitoring or contact was initiated.
+## Sample choices
+Intent: work stress, sleep/recovery, explore benefits, professional support, unsure. Branch: work stress asks sample goal; benefit discovery explains options; professional support asks preferences. Optional context can be skipped. Include unsure/other and human assistance; no free text. Example support preferences: self-guided, speak with clinician, compare options. Fictional clinical-review scenario uses explicit demo fixture, not inference from symptoms.
+## Outcomes
+CBT: preview a short activity and alternatives. Therapy: explain human care and mock booking. Clinical review: qualified clinician evaluates concerns; no medication recommendation. Urgent: interrupt normal flow and display urgent resources. All handoffs simulated.
+## State rules
+Track current node and path history; changing upstream answers removes dependent answers and recomputes path. Reset clears state and local events. Safety state cannot be skipped. No actual medical scoring.
+## Events
+discovery_started, question_viewed, response_selected, optional_skipped, answer_changed, discovery_completed, options_presented, option_selected, mock_handoff, safety_override, reset. Payload: event name, synthetic session ID, node/option IDs, timestamp; no raw health text or external transmission. Real deployment requires approved clinical screening, consent, data handling and service integration.
