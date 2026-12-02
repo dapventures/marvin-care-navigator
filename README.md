@@ -8,9 +8,12 @@ A frozen, independent product case-study prototype for mental health benefit dis
 
 A member can know they want to start with a self-guided tool and still need another kind of support. Entering the product, browsing options or going quiet tells us little about why. The case study asks how discovery could surface that need while keeping self-guided access easy and putting clinical decisions with clinicians.
 
-The prototype gives members a low-friction comparison, a short guided path and a way to continue later. The product hypothesis is that clearer choices and appropriate referrals can improve completed visits among eligible members while protecting self-guided value and member choice. The demo does not measure that outcome. [Product brief](docs/PRODUCT_BRIEF.md)
+The prototype gives members a low-friction comparison, a short guided path and a way to continue later. The product hypothesis is that clearer choices and appropriate referrals can improve completed initial clinical visits per 1,000 eligible members (rolling 90 days), while protecting self-guided value and member choice. Clinical appropriateness is a separately evaluated guardrail, not a qualifier in the event-count metric. The demo does not measure that outcome. [Product brief](docs/PRODUCT_BRIEF.md)
 
 ## Walk through the demo
+
+[Presenter walkthrough and talking points](docs/DEMO_WALKTHROUGH.md) · [Growth measurement and rollout](docs/GROWTH_MEASUREMENT.md)
+
 
 | Scenario | How to try it |
 |---|---|
@@ -20,7 +23,7 @@ The prototype gives members a low-friction comparison, a short guided path and a
 | **Interrupted or unresolved** | Try the returning-member or pending-review scenario. Close to save, resume on member home or choose **Start fresh** to clear navigation while keeping a submitted finding or pending assessment in the tab. |
 | **Urgent support** | The urgent scenario demonstrates a safety override before ordinary care routing. |
 
-On desktop the iPhone frame sits beside the presenter controls. On mobile the app fills the screen and **Presenter tools** opens separately. The **Analytics inspector** shows local timing, care interactions and simulated handoffs. None of these counts represent real care or revenue.
+On desktop the iPhone frame sits beside the presenter controls. On mobile the app fills the screen and **Presenter tools** opens separately. The **Analytics inspector** shows local timing, care interactions and simulated handoffs. None of these counts represent real care or revenue. The final documented freeze audit reports 36 passing regression tests, a passing build and 420 viewport measurements across 70 screen variants.
 
 ## Run locally
 
