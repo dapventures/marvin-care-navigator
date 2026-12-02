@@ -68,3 +68,7 @@ The browser-local inspector records discovery, option selection, assessment, req
 The inspector measures time to first useful care information, first care interaction, assessment submission and simulated activation. Elapsed time can include pauses in the same tab. Proposed recovery messaging requires opt-in, neutral text and a signed-in return to saved progress. It should suppress after opt-out, restart, completion or an urgent flag. The prototype sends no messages.
 
 Standard screens keep the primary action in the tray and fit at 390 × 844. Concise pathway cards, compact concerns and contextual sheets preserve the available height. Small and enlarged-text layouts retain scrolling. See the [design spec](DESIGN_SYSTEM.md) and [test plan](TEST_PLAN.md).
+
+
+## Production experiment boundary
+The prototype demonstrates member-expressed unmet need followed by simulated review; it does not independently detect undisclosed clinical needs. A live pilot would start with optional guided discovery alongside direct pathway access and apply approved safety/screening requirements consistently across comparison groups. The production growth metrics and future nurture concepts are defined in [growth measurement and rollout](GROWTH_MEASUREMENT.md), not implemented by the inspector.
