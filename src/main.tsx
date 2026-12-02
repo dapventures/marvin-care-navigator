@@ -4,7 +4,7 @@ import { initialDemo, reduceDemo, type DemoCommand } from './analytics'
 import { AnalyticsInspector } from './AnalyticsInspector'
 import { ContextSheet, MobileShell, ScreenActions } from './MobileShell'
 import {
-  barrierHelp, feedbackChoices, getBarriers, getCareCopy, getHandoffChoices, isPathway, isReview, learningCopy, pathwayChoices, pathways,
+  barrierHelp, feedbackChoices, getBarriers, getCareCopy, getCompletionExample, getHandoffChoices, getHandoffExample, isPathway, isReview, learningCopy, pathwayChoices, pathways,
   type Destination, type Feedback,
 } from './care'
 import { entryChoices, type Choice, type Answer, type IntakeStep, type Question } from './guide'
@@ -271,6 +271,8 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
     choices: getHandoffChoices(destination, signals),
   }
 
+  const example = getHandoffExample(destination, signals)
+
   return (
     <>
       <StepHeading title={question.title} heading={heading} />
@@ -278,7 +280,9 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
       <QuestionControls key={destination} question={question} answer={answer} dispatch={dispatch}
         submitLabel={destination === 'therapy' ? 'Simulate booking'
           : destination === 'existing_therapy' ? 'Simulate the follow-up' : 'Simulate this inquiry'} />
-      <ContextSheet title="More options">
+      <ContextSheet title={example.title}>
+        <p>{example.body}</p>
+        <p>{example.next}</p>
         {destination !== 'cbt' && intake.length > 0 && (
           <section className="sheet-section">
             <h3>What you could bring up</h3>
@@ -325,7 +329,8 @@ function App() {
   const assessment = state.assessment
   const guidedComparison = signals.goal === 'orientation'
   const assessmentSummary = step === 'assessment_submit' ? getIntakeSummary(state) : []
-  const finalChoice = destination && getHandoffChoices(destination, signals).find(({ id }) => id === signals.finalAction)
+  const completion = destination && signals.finalAction
+    ? getCompletionExample(destination, signals, signals.finalAction) : undefined
 
   const hasNavigation = !atHome && step !== 'urgent'
   return (
@@ -536,23 +541,22 @@ function App() {
                   intake={getIntakeSummary(state, ['concerns', 'impact', 'helpfulness', 'medication'])} />
               )}
 
-              {step === 'complete' && (
+              {step === 'complete' && completion && (
                 <>
-                  <p className="guide-label">{destination === 'cbt' ? 'Resource preview complete' : 'Access simulation complete'}</p>
-                  <StepHeading title="You’ve finished the preview" heading={heading} />
-                  {destination === 'therapy' && finalChoice && (
-                    <p className="intro">Simulated appointment: {finalChoice.label}</p>
+                  <StepHeading title={completion.title} heading={heading} />
+                  <p className="intro"><strong>{completion.body}</strong></p>
+                  <p className="intro">{completion.next}</p>
+                  {destination === 'cbt' && (
+                    <ContextSheet title="View the sample thought record">
+                      <p>{getHandoffExample(destination, signals).body}</p>
+                      <p>{getHandoffExample(destination, signals).next}</p>
+                    </ContextSheet>
                   )}
-                  {destination === 'medication_management' && finalChoice && (
-                    <p className="intro">Simulated inquiry: {finalChoice.label}. This preview did not send a request.</p>
-                  )}
-                  {destination === 'existing_therapy' && (
-                    <p className="intro">The current-therapist follow-up was simulated within this preview.</p>
-                  )}
-                  {isReview(destination) && (
-                    <p className="intro">The clinician review request was simulated within this preview.</p>
-                  )}
-                  <p className="intro">Go back to revisit the preview, or close to return to your member home.</p>
+                  <ScreenActions>
+                    <button className="button primary" onClick={() => dispatch({ type: 'account', visit: 'save_exit' })}>
+                      Return to member home
+                    </button>
+                  </ScreenActions>
                 </>
               )}
             </div>

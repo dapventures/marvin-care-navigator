@@ -47,3 +47,4 @@
 | D44 | Separate measurable growth outcomes from clinical appropriateness | Count completed initial visits per 1,000 eligible members; use distinct acquisition, activation and nurture KPIs and clinically governed appropriateness/missed-need guardrails. |
 | D45 | Pilot optional guidance before broad menu replacement | Preserve direct access, use the smallest independent tests, and evaluate friction, diversion, member value and capacity before scaling. |
 | D46 | Orchestrate existing services before adding new ones | Investigate existing assessments and AI coaching, personalized support plans and connected care; none are implemented in the frozen prototype. |
+| D47 | Make simulated handoffs concrete | Show two fictional therapist matches and carry the chosen profile and time into the confirmation. Other routes show a sample artifact or message, its status and a clear next step. The examples stay within the existing routes. |

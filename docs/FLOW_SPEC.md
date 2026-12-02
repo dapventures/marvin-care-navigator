@@ -61,6 +61,12 @@ There is no scenario flag that requires assessment for initial CBT access. The p
 | Medication access | Current-medication questions can surface a confirmed prescriber or the health plan. For program access, only a known Marvin therapist exposes **Ask my Marvin therapist about a referral**. An outside therapist and an existing prescriber can coexist. Outside and plan inquiries remain available without switching to Marvin therapy. The program’s Marvin therapist referral and ongoing therapy requirements apply to program access. [Marvin Help Center](https://www.marvin.support/article/39-does-marvin-prescribe-medication) |
 | Completion | CBT, therapy slots, continuity, review and inquiries are simulated. They never create an actual booking, referral or message. |
 
+### Sample handoff screens
+
+First-time therapy shows **Meet your sample matches**, with Maya Ellis, LCSW and Jordan Park, LMFT as fictional profiles. Each choice includes a care focus and sample availability. The selected profile and time carry into the sample video visit confirmation. The profiles, credentials and times are illustrative.
+
+CBT opens a fictional thought record. Existing therapy previews a portal message or conversation starter. Review and re-review preview what the request could say, while medication access previews a referral or current-prescriber question. Each finish names the action and explains what could happen next. **Return to member home** uses the existing save-and-exit behavior.
+
 ## Analytics and mobile fit
 
 The browser-local inspector records discovery, option selection, assessment, request or handoff, and lifecycle events. **Explore more support** is a care interaction and its answer is a discovery response. Neither completes a handoff. `journey_exited`, `action_deferred`, `journey_resumed` and `journey_restarted` are separate. Only a completed mock handoff records `pathway_activated`. Actual revenue is always zero.

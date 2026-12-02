@@ -12,15 +12,15 @@ export const pathways = {
     access: 'Included at no cost in this sample benefit. Open a resource without an appointment.',
     commitment: 'Work through the resource on your own schedule.',
     cta: 'Preview a CBT resource', handoffTitle: 'Open a sample CBT resource',
-    handoffIntro: 'This is where a self-guided CBT resource would open in a member experience.',
+    handoffIntro: 'Preview a short example of how a thought record works.',
   },
   therapy: {
     name: '1:1 therapy', title: 'Explore 1:1 therapy',
     description: 'Meet one-on-one with a therapist to discuss your concerns and goals.',
     access: 'Follow up with your therapist or explore a first visit. A benefits check can confirm coverage and any copay.',
     commitment: 'Set aside time for appointments and discuss their frequency with your therapist.',
-    cta: 'Find a therapist', handoffTitle: 'Preview a first therapy appointment',
-    handoffIntro: 'Choose a fictional time to see how scheduling a first visit could work.',
+    cta: 'Find a therapist', handoffTitle: 'Meet your sample matches',
+    handoffIntro: 'Compare two fictional therapists and pick a sample first visit.',
   },
   medication_management: {
     name: 'Medication management', title: 'Explore medication management',
@@ -98,15 +98,23 @@ export function getCareCopy(destination: Destination, context: CareContext) {
   return pathways[destination]
 }
 
+const sampleMatches = [
+  {
+    id: 'midweek', label: 'Maya Ellis, LCSW', focus: 'Work stress and burnout',
+    time: 'Wednesday at 4:30 p.m.',
+  },
+  {
+    id: 'saturday', label: 'Jordan Park, LMFT', focus: 'Anxiety and life transitions',
+    time: 'Saturday at 10:00 a.m.',
+  },
+] as const
+
 export function getHandoffChoices(destination: Destination, context: CareContext): readonly Choice[] {
   const marvin = context.relationships?.includes('marvin')
   switch (destination) {
     case 'cbt': return [{ id: 'open_resource', label: 'Simulate opening the resource' }]
     case 'therapy':
-      return [
-        { id: 'midweek', label: 'Wednesday at 4:30 p.m.' },
-        { id: 'saturday', label: 'Saturday at 10:00 a.m.' },
-      ]
+      return sampleMatches.map(({ id, label, focus, time }) => ({ id, label, detail: `${focus} · ${time}` }))
     case 're_review':
       return [{ id: 'request_updated_review', label: 'Simulate an updated review request' }]
     case 'review':
@@ -146,6 +154,100 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         ...(context.medication === 'current' ? [] : [{ id: 'ask_marvin_access', label: 'Ask Marvin support how to access the program' }]),
       ]
     }
+  }
+}
+
+type HandoffExample = { title: string; body: string; next: string }
+
+export function getHandoffExample(destination: Destination, context: CareContext): HandoffExample {
+  switch (destination) {
+    case 'cbt':
+      return {
+        title: 'A thought record · about 5 minutes',
+        body: 'Example situation: I missed a deadline. First thought: I’m letting everyone down.',
+        next: 'A possible alternative: One missed deadline is frustrating. I can ask what to prioritize next.',
+      }
+    case 'therapy':
+      return {
+        title: 'How matching could work',
+        body: 'This example uses care focus and availability. The profiles, credentials and times are fictional.',
+        next: 'A first video visit could cover what brings you in, what you want from therapy and whether the fit feels right.',
+      }
+    case 'existing_therapy':
+      return {
+        title: context.relationships?.includes('marvin') ? 'Example portal message' : 'Example conversation starter',
+        body: '“I’d like to talk about how my current support is working and what we could try next.”',
+        next: 'Bring one example of what has helped and one thing you would like to change.',
+      }
+    case 'review':
+      return {
+        title: 'Example request summary',
+        body: '“Could we review my sample assessment and discuss whether a psychiatric assessment would be useful?”',
+        next: 'A reviewer could discuss the finding, ask follow-up questions and explain any appropriate next steps.',
+      }
+    case 're_review':
+      return {
+        title: 'Example update for review',
+        body: '“Some of my answers have changed. Could we go over what’s different and what to do next?”',
+        next: 'The original finding remains on file while the reviewer considers the updated information.',
+      }
+    case 'medication_management':
+      return context.medication === 'current'
+        ? {
+          title: 'Example question to prepare',
+          body: '“Could we discuss what I’ve noticed since starting my current medication?”',
+          next: 'For a real conversation, have your medication list and questions available.',
+        }
+        : {
+          title: 'Example access question',
+          body: '“What are my options for speaking with a prescriber, and what referral or coverage steps apply?”',
+          next: 'A Marvin therapist can discuss the program referral. Outside providers or your health plan can discuss options outside Marvin.',
+        }
+  }
+}
+
+export function getCompletionExample(destination: Destination, context: CareContext, action: string): HandoffExample | undefined {
+  const choice = getHandoffChoices(destination, context).find(({ id }) => id === action)
+  if (!choice) return undefined
+  switch (destination) {
+    case 'cbt':
+      return {
+        title: 'Your sample resource is open', body: 'A thought record · about 5 minutes',
+        next: 'The example shows a situation, an initial thought and another way to look at it. You can review it at your own pace.',
+      }
+    case 'therapy': {
+      const match = sampleMatches.find(({ id }) => id === action)
+      if (!match) return undefined
+      return {
+        title: 'Sample first visit selected', body: `${match.label} · ${match.time}`,
+        next: 'The example visit is by video. Bring a question or goal you’d like to discuss. No appointment was booked.',
+      }
+    }
+    case 'existing_therapy':
+      return {
+        title: 'Follow-up topic ready', body: choice.label,
+        next: action === 'ask_about_therapy_change'
+          ? 'In a real follow-up, ask who can help you explore a different therapist.'
+          : 'Bring this topic to the selected therapist. No message was sent.',
+      }
+    case 'review':
+    case 're_review':
+      return {
+        title: destination === 'review' ? 'Sample review request prepared' : 'Sample update prepared',
+        body: choice.label,
+        next: destination === 'review'
+          ? 'A clinician could review the record and discuss whether a psychiatric assessment is appropriate. No request was sent.'
+          : 'A reviewer could compare the updated answers with the original record. No request was sent.',
+      }
+    case 'medication_management':
+      return {
+        title: 'Sample inquiry prepared', body: choice.label,
+        next: action === 'ask_current_prescriber'
+          ? 'Bring your medication list and what you’d like to discuss. No message was sent.'
+          : action === 'ask_marvin_therapist'
+            ? 'The therapist could explain the referral process and continued therapy requirement. No referral was made.'
+            : 'Ask which access, coverage or referral steps apply. No inquiry was sent.',
+      }
   }
 }
 

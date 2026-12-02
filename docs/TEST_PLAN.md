@@ -257,3 +257,7 @@ The table shows vertical overflow in CSS pixels for new or directly affected var
 | Compare from the support choice | 0 | 0 | 0 | 0 | 13 | 706 |
 | Direct CBT in the primary fixture | 0 | 0 | 0 | 0 | 0 | 26 |
 | Assessment introduction | 0 | 0 | 0 | 0 | 0 | 4 |
+
+## Downstream handoff examples
+
+Recorded 2026-12-02. A browser test selected Jordan Park from the sample matching screen and verified the selected provider and time in the confirmation. It also opened the completed CBT thought record and completed the existing-therapist, clinical-review, re-review, medication referral and current-prescriber examples. The 70-variant, 420-measurement viewport audit found no vertical overflow at the four standard mobile sizes. All 38 regression tests and the production build passed.

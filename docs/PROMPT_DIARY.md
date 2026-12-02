@@ -356,3 +356,9 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output.** Removed the fixture-level CBT gate and added a contextual, unselected support choice. Ordinary CBT stays available. Confirming a need for more support opens guided discovery and simulated assessment. The simulated finding remains independently supplied after submission. Rewrote the current flow spec and the interviewer-facing README, and recorded the feature freeze.
 
 **Verification.** See [prototype freeze evidence](TEST_PLAN.md#prototype-freeze-checks).
+
+### PD-022 — Make downstream handoffs concrete (2026-12-02, full prompt)
+
+> Review the further down steps in the flow for each route and make sure there is better detail and sample data put into the screens even if incorrect make it seem like a real product and next steps like example if supposed to meet 1:1 with a therapist therapist matching might be the next step.
+
+**Output.** Added fictional therapist matches with care focus and sample visit times. Added worked CBT, continuity, review and medication inquiry examples with route-specific confirmation and next steps. The existing navigation, actions and analytics are reused.
