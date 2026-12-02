@@ -154,3 +154,28 @@ Append actual prompt, objective, output, human correction, accepted decision, te
 **Output:** Updated the flow spec before implementation and added structured intake, six editable fictional cases, separate clinician-reviewed records, pathway-specific readiness and barriers, and provider-specific simulations. The spec distinguishes educational and access actions from completed billable care and records nurture as future work.
 
 **Verification:** The production build and all 13 state tests passed. Browser walkthroughs covered all six fixtures, a separate outside-therapist variation, navigation and responsive layout. See the [triage test evidence](TEST_PLAN.md#pre-m4-triage-evidence).
+
+### PD-014 — Freeze the flow and implement M4 (2026-12-02, full prompt)
+
+> Reviewed the latest build. Overall direction is good now and I want to preserve the design and architecture. A few final product corrections before we freeze the flow.
+>
+> - Change the primary demo scenario to a newly enrolled member who initially wants CBT, has tried self-guided support before, doesn't currently have a Marvin therapist and has a fictional clinician-reviewed result indicating further psychiatric review. Keep the existing therapist scenario as a secondary test.
+> - Existing provider relationships should influence how we fulfill a selected pathway, not override an informed member preference. Preserve clinical and safety precedence.
+> - Keep clinical records separate from intake answers and clearly identify when materially changed clinical context would require re-review. Don't imply the fixed result was calculated from edited answers.
+> - Improve the intent and concern response labels so they're more natural and specific. Separate functional impact from frequency.
+> - Make current support multi-select with explicit CBT, therapy and medication options. No support and prefer not to answer should be exclusive.
+> - Shorten optional navigation for members who already know what they want. Don't bypass required clinical or safety processes.
+> - Improve the three care cards to explain what each service involves, access requirements and expected commitment. Avoid unsupported claims.
+> - Add one optional CBT entry question about why someone prefers self-guided support. Capture independent preference, readiness, time, cost, complementary support or browsing. This is the signal we'd use for future nurture, not a second flow.
+>
+> Update the spec and test these corrections. Then proceed with M4 and implement the local analytics inspector as a separate demo control.
+>
+> Distinguish education, self-guided activation, therapy access, existing care continuity, clinical review, referral inquiries and simulated scheduling. Don't count any simulated action as actual revenue.
+>
+> Keep scope tight, no new design direction or additional product systems. Update the actual prompt diary, backlog, tests and README. Commit to Github and release the existing Site.
+
+**Output:** Updated the spec first and verified the flow corrections before adding the inspector. The default new-member review and secondary existing-therapist case use distinct access simulations. The assessment keeps its original result and flags changed context. Added an optional CBT preference signal, pathway-card details and one optional-context shortcut.
+
+**M4:** Added a separate in-memory inspector with seven action categories and a zero actual-revenue count. Future nurture remains documented.
+
+**Verification:** All 22 tests and the production build passed. Browser checks covered the new and existing review routes, re-review, support choices, the shortcut, inspector counts, reset and narrow widths. See [M4 evidence](TEST_PLAN.md#final-flow-and-m4-evidence).

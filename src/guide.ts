@@ -1,4 +1,4 @@
-export type Choice = { id: string; label: string; detail?: string }
+export type Choice = { id: string; label: string; detail?: string; access?: string; commitment?: string }
 export type Answer = string | readonly string[] | null
 export type Question = {
   section: string
@@ -7,6 +7,7 @@ export type Question = {
   choices: readonly Choice[]
   optional?: boolean
   multiple?: boolean
+  exclusive?: readonly string[]
 }
 
 export const entryChoices = [
@@ -23,19 +24,19 @@ export const questions = {
     section: 'Your goal', title: 'What would you like help with today?',
     prompt: 'Choose what brought you here.',
     choices: [
-      choice('independent', 'Independent tools'), choice('therapy', '1:1 therapy'),
-      choice('medication', 'Medication questions'), choice('unsure', 'I’m unsure where to start'),
-      choice('benefits', 'Exploring my benefits'),
+      choice('independent', 'Try tools on my own'), choice('therapy', 'Talk with a therapist'),
+      choice('medication', 'Get help with medication questions'), choice('unsure', 'Figure out where to start'),
+      choice('benefits', 'Find out what my benefits cover'),
     ],
   },
   concerns: {
     section: 'Your goal', title: 'What’s been on your mind?',
-    prompt: 'Select all that apply.', multiple: true,
+    prompt: 'Select all that apply.', multiple: true, exclusive: ['prefer_not'],
     choices: [
-      choice('work_stress', 'Work stress'), choice('anxiety', 'Anxiety'), choice('low_mood', 'Low mood'),
-      choice('sleep', 'Sleep'), choice('difficult_experiences', 'Difficult experiences'),
-      choice('personal_challenges', 'Personal challenges'), choice('existing_concern', 'An existing mental health concern'),
-      choice('other', 'Other'), preferNot,
+      choice('work_stress', 'Stress from work or shifts'), choice('anxiety', 'Worry or anxiety'), choice('low_mood', 'Feeling down or low'),
+      choice('sleep', 'Trouble sleeping or resting'), choice('difficult_experiences', 'Coping with a difficult experience'),
+      choice('personal_challenges', 'Challenges in my personal life'), choice('existing_concern', 'An ongoing mental health concern'),
+      choice('other', 'Something else'), preferNot,
     ],
   },
   duration: {
@@ -46,17 +47,24 @@ export const questions = {
       choice('six_months_plus', 'Six months or longer'), unsure,
     ],
   },
+  frequency: {
+    section: 'Your context', title: 'In the past two weeks, how often have these concerns come up?',
+    prompt: 'Choose the closest answer.', optional: true,
+    choices: [
+      choice('few_days', 'A few days or less'), choice('several_days', 'Several days'),
+      choice('most_days', 'Most days'), choice('every_day', 'Every day'), unsure,
+    ],
+  },
   impact: {
-    section: 'Your context', title: 'How much have these concerns affected your daily life?',
+    section: 'Your context', title: 'How have these concerns affected your day-to-day activities?',
     prompt: 'Choose what feels closest to your experience.', optional: true,
-    choices: [choice('little', 'A little or not at all'), choice('somewhat', 'Somewhat'), choice('substantial', 'Often or substantially'), unsure],
+    choices: [choice('little', 'My usual activities are unchanged'), choice('somewhat', 'Some activities take more effort'), choice('substantial', 'I’m having trouble keeping up with usual activities'), unsure],
   },
   support: {
-    section: 'Your context', title: 'Are you receiving mental health support now?',
-    prompt: 'This helps identify which access steps might apply to you.',
+    section: 'Your context', title: 'What support are you using now?',
+    prompt: 'Select all that apply.', multiple: true, exclusive: ['none', 'unsure', 'prefer_not'],
     choices: [
-      choice('therapy', 'Seeing a therapist'), choice('medication', 'Taking mental health medication'),
-      choice('both', 'Both therapy and medication'), choice('other_support', 'Another kind of support'),
+      choice('cbt', 'Self-guided CBT tools'), choice('therapy', '1:1 therapy'), choice('medication', 'Mental health medication'), choice('other_support', 'Another kind of support'),
       choice('none', 'No current support'), unsure, preferNot,
     ],
   },
@@ -84,6 +92,19 @@ export const questions = {
   },
 } satisfies Record<string, Question>
 
+export const cbtReason: Question = {
+  section: 'Your next step', title: 'What makes self-guided support appealing right now?',
+  prompt: 'Choose what matters most to you.', optional: true,
+  choices: [
+    choice('independence', 'I prefer to work independently'),
+    choice('readiness', 'I’m not ready to meet with someone yet'),
+    choice('time', 'I need something that fits my schedule'),
+    choice('cost', 'Cost is a concern'),
+    choice('complementary', 'I want something alongside my current care'),
+    choice('browsing', 'I’m browsing for now'),
+  ],
+}
+
 export type IntakeStep = keyof typeof questions
 export type AssessmentStatus = 'psychiatric_review' | 'reviewed_no_followup' | 'unknown'
 type Fixture = {
@@ -91,38 +112,47 @@ type Fixture = {
   urgent?: boolean
   assessment: AssessmentStatus
   note: string
-  answers: Partial<Record<IntakeStep | 'preference' | 'readiness', Answer>>
+  answers: Partial<Record<IntakeStep | 'preference' | 'readiness' | 'cbt_reason', Answer>>
 }
 
 export const fixtures = {
   review: {
-    label: 'CBT interest with psychiatric review', assessment: 'psychiatric_review',
-    note: 'The fictional clinician reviewed ongoing work stress and anxiety, daily-life impact, and support that helps but is insufficient. The reviewer suggests further review to consider whether a psychiatric assessment could clarify the next step.',
+    label: 'New member · CBT interest and psychiatric review', assessment: 'psychiatric_review',
+    note: 'This newly enrolled member has tried self-guided CBT and has no Marvin therapist. The sample clinician reviewed ongoing work stress and anxiety and support the member found insufficient. The record calls for further review to consider whether a psychiatric assessment could clarify next steps.',
     answers: {
       intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
-      impact: 'substantial', support: 'therapy', helpfulness: 'insufficient', provider: 'marvin',
-      medication: 'unsure', preference: 'cbt', readiness: 'ready',
+      frequency: 'most_days', impact: 'substantial', support: ['cbt'], helpfulness: 'insufficient',
+      medication: 'unsure', preference: 'cbt', cbt_reason: 'independence', readiness: 'ready',
+    },
+  },
+  review_existing: {
+    label: 'Existing Marvin therapist · psychiatric review', assessment: 'psychiatric_review',
+    note: 'This fictional member has a Marvin therapist and reports ongoing concerns. The sample clinician calls for further review to consider a psychiatric assessment.',
+    answers: {
+      intent: 'independent', concerns: ['work_stress', 'anxiety'], duration: 'six_months_plus',
+      frequency: 'most_days', impact: 'substantial', support: ['therapy'], helpfulness: 'insufficient',
+      provider: 'marvin', medication: 'unsure', preference: 'cbt', cbt_reason: 'complementary', readiness: 'ready',
     },
   },
   independent: {
     label: 'Independent support', assessment: 'reviewed_no_followup',
     note: 'The fictional intake record describes sleep concerns and interest in independent tools.',
-    answers: { intent: 'independent', concerns: ['sleep'], duration: 'under_month', impact: 'little', support: 'none', preference: 'cbt', readiness: 'ready' },
+    answers: { intent: 'independent', concerns: ['sleep'], duration: 'under_month', frequency: 'several_days', impact: 'little', support: ['none'], preference: 'cbt', readiness: 'ready' },
   },
   therapy: {
     label: 'New 1:1 therapy', assessment: 'reviewed_no_followup',
     note: 'The fictional intake record describes personal challenges and interest in speaking with a therapist.',
-    answers: { intent: 'therapy', concerns: ['personal_challenges'], duration: 'one_to_five_months', impact: 'somewhat', support: 'none', preference: 'therapy', readiness: 'ready' },
+    answers: { intent: 'therapy', concerns: ['personal_challenges'], duration: 'one_to_five_months', frequency: 'several_days', impact: 'somewhat', support: ['none'], preference: 'therapy', readiness: 'ready' },
   },
   medication: {
     label: 'Medication access questions', assessment: 'unknown',
     note: 'The fictional member wants to know how to reach a prescriber.',
-    answers: { intent: 'medication', concerns: ['other'], support: 'none', medication: 'access', preference: 'medication_management', readiness: 'ready' },
+    answers: { intent: 'medication', concerns: ['other'], support: ['none'], medication: 'access', preference: 'medication_management', readiness: 'ready' },
   },
   unsure: {
     label: 'Unsure where to start', assessment: 'unknown',
     note: 'The fictional member is exploring options.',
-    answers: { intent: 'unsure', concerns: ['prefer_not'], support: 'unsure', preference: 'compare', readiness: 'browsing' },
+    answers: { intent: 'unsure', concerns: ['prefer_not'], support: ['unsure'], preference: 'compare', readiness: 'browsing' },
   },
   urgent: {
     label: 'Urgent support', urgent: true, assessment: 'unknown',
@@ -133,11 +163,14 @@ export const fixtures = {
 export type FixtureId = keyof typeof fixtures
 export function getFixture(id: FixtureId): Fixture { return fixtures[id] }
 
-export function hasTherapist(support?: string | null) {
-  return support === 'therapy' || support === 'both'
+export function hasTherapist(support?: readonly string[]) {
+  return support?.includes('therapy') ?? false
 }
-export function hasMedication(support?: string | null) {
-  return support === 'medication' || support === 'both'
+export function hasMedication(support?: readonly string[]) {
+  return support?.includes('medication') ?? false
+}
+export function hasActiveSupport(support?: readonly string[]) {
+  return support?.some((id) => id === 'cbt' || id === 'therapy' || id === 'medication' || id === 'other_support') ?? false
 }
 export function hasUnmetSupport(helpfulness?: string | null) {
   return helpfulness === 'insufficient' || helpfulness === 'not_helpful' || helpfulness === 'changed'

@@ -8,29 +8,35 @@ export type Feedback = typeof feedbackChoices[number]['id']
 export const pathways = {
   cbt: {
     name: 'Self-guided CBT', title: 'Explore self-guided CBT',
-    description: 'Explore a resource based on cognitive behavioral therapy (CBT). You can preview where a self-guided resource would open.',
+    description: 'Work independently with a resource based on cognitive behavioral therapy (CBT).',
+    access: 'Open a resource without an appointment in this demo.',
+    commitment: 'Work through the resource on your own schedule.',
     cta: 'Preview a CBT resource', handoffTitle: 'Open a sample CBT resource',
     handoffIntro: 'This is where a self-guided CBT resource would open in a member experience.',
   },
   therapy: {
     name: '1:1 therapy', title: 'Explore 1:1 therapy',
-    description: 'Meet individually with a therapist to talk through goals. You can follow up with your current therapist or explore a first visit with a new provider.',
+    description: 'Meet one-on-one with a therapist to discuss your concerns and goals.',
+    access: 'Follow up with your current therapist or explore a first visit.',
+    commitment: 'Set aside time for appointments and discuss their frequency with your therapist.',
     cta: 'Preview therapy scheduling', handoffTitle: 'Preview a first therapy appointment',
     handoffIntro: 'Choose a fictional time to see how scheduling a first visit could work.',
   },
   medication_management: {
     name: 'Medication management', title: 'Explore medication management',
-    description: 'A qualified prescriber can assess options and discuss follow-up. Marvin’s program requires a referral from your Marvin therapist and continued therapy.',
+    description: 'A qualified prescriber can assess medication options and discuss follow-up.',
+    access: 'Marvin’s program requires a referral from your Marvin therapist.',
+    commitment: 'Continue Marvin therapy during the program and discuss any prescriber follow-up.',
     cta: 'Preview referral help', handoffTitle: 'Get help with a referral',
     handoffIntro: 'Marvin’s medication management program requires a referral from your Marvin therapist and continued therapy with a Marvin therapist. Choose where you’d ask about access.',
   },
 } as const
 
 export type PathwayId = keyof typeof pathways
-export type Destination = PathwayId | 'review' | 'existing_therapy'
+export type Destination = PathwayId | 'review' | 're_review' | 'existing_therapy'
 
 export const pathwayChoices: readonly Choice[] = (Object.keys(pathways) as PathwayId[]).map((id) => ({
-  id, label: pathways[id].name, detail: pathways[id].description,
+  id, label: pathways[id].name, detail: pathways[id].description, access: pathways[id].access, commitment: pathways[id].commitment,
 }))
 export function isPathway(id: string | null | undefined): id is PathwayId {
   return typeof id === 'string' && Object.hasOwn(pathways, id)
@@ -42,8 +48,12 @@ export const preferenceQuestion: Question = {
 }
 
 type CareContext = {
-  support?: string | null; provider?: string | null; medication?: string | null
+  support?: readonly string[]; provider?: string | null; medication?: string | null
   preference?: string | null; helpfulness?: string | null; impact?: string | null
+}
+
+export function isReview(destination: Destination | undefined): destination is 'review' | 're_review' {
+  return destination === 'review' || destination === 're_review'
 }
 
 const review = {
@@ -55,12 +65,22 @@ const review = {
 
 export function getCareCopy(destination: Destination, context: CareContext) {
   const marvin = context.provider === 'marvin'
+  if (destination === 're_review') {
+    return {
+      name: 'Updated intake review', title: 'Ask for a review of your updated intake',
+      description: 'Your reported context differs from the sample record. A clinician would review the updated information. The sample result stays as recorded.',
+      cta: 'Preview an updated review request', handoffTitle: 'Ask for a review of your updated intake',
+      handoffIntro: marvin
+        ? 'This simulates asking your Marvin therapist to review the changed information.'
+        : 'This simulates asking an access team to arrange review of the changed information.',
+    }
+  }
   if (destination === 'review') {
     return {
       ...review,
       handoffIntro: marvin
         ? 'This simulated request asks your Marvin therapist to review the sample record and discuss whether a psychiatric assessment or a referral could help clarify your next step.'
-        : review.handoffIntro,
+        : 'This simulates asking an access team to arrange clinician review of the sample record and discuss possible psychiatric assessment.',
     }
   }
   if (destination === 'existing_therapy') {
@@ -86,6 +106,8 @@ export function getHandoffChoices(destination: Destination, context: CareContext
         { id: 'midweek', label: 'Wednesday at 4:30 p.m.' },
         { id: 'saturday', label: 'Saturday at 10:00 a.m.' },
       ]
+    case 're_review':
+      return [{ id: 'request_updated_review', label: 'Simulate an updated review request' }]
     case 'review':
       return [{
         id: marvin ? 'request_marvin_review' : 'request_review',
@@ -131,6 +153,7 @@ const readinessTitles: Record<Destination, string> = {
   existing_therapy: 'How ready are you to talk with your current therapist?',
   medication_management: 'How ready are you to ask about medication access?',
   review: 'How ready are you to ask for clinician review?',
+  re_review: 'How ready are you to ask for an updated review?',
 }
 export function getReadiness(destination: Destination): Question {
   return {
@@ -150,6 +173,7 @@ const firstSteps: Record<Destination, string> = {
   existing_therapy: 'Knowing how to bring this up with my therapist',
   medication_management: 'Understanding the referral process',
   review: 'Knowing what clinician review involves',
+  re_review: 'Knowing what an updated review involves',
 }
 export function getBarriers(destination: Destination, impact?: string | null): Question {
   const time = destination === 'cbt' ? 'Finding time for a self-guided resource'
@@ -177,6 +201,7 @@ export const barrierHelp: Record<string, { title: string; body: string }> = {
 
 export function learningCopy(destination: Destination, context: CareContext) {
   switch (destination) {
+    case 're_review': return 'A clinician would review what changed and decide whether a new recommendation is appropriate.'
     case 'review': return 'A clinician could discuss the fictional result, hear your preferences, and consider whether to refer you for a psychiatric assessment.'
     case 'existing_therapy': return 'You can bring up what has helped, what feels insufficient, and what you’d like to explore with your therapist.'
     case 'medication_management':

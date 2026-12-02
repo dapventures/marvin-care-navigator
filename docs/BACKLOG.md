@@ -1,15 +1,16 @@
 # Backlog
-M0–M3.1 and the pre-M4 triage correction implemented. All other stories remain pending unless noted below.
+The corrected flow and M4 are implemented. All other stories remain pending unless noted below.
 
 | Status | Stories | Evidence |
 |---|---|---|
 | Done | FND-01, FND-02 | React/TypeScript scaffold, shared tokens, responsive shell and controls verified in T09, T10 and T12. |
-| Done through M3.1 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
+| Done through M4 | FND-03, FND-04 | README run and release instructions, decision log and actual prompt diary updated. AGENTS.md remains the implementation guide. |
 | Done | ONB-01 | Persistent fictional demo label, original guide illustration, guided entry and sample exploration. |
-| Done | ONB-02–ONB-09 | Conditional intake captures intent, multi-select concerns, duration, daily impact, support helpfulness, provider, and medication questions. Both entries use the fictional assessment step. Back, edit and skip verified. |
-| Done | TRI-01–TRI-09 | Six fixtures, neutral comparison, three care pathways, unknown status, urgent and reviewed-result precedence, current vs new therapist access, referral inquiries and optional relevance feedback. |
+| Done | ONB-02–ONB-09 | Conditional intake captures intent, multi-select concerns, duration, frequency, functional impact, support helpfulness, provider, and medication questions. Both entries use the fictional assessment step. Support is multi-select. Known intent can skip optional context, and CBT entry has one optional preference question. |
+| Done | TRI-01–TRI-09 | Seven fixtures, neutral comparison, access and commitment copy, unknown status, reviewed-result precedence, re-review, pathway-specific provider access and optional feedback. |
 | Done | ENG-01 | Simulated CBT resource entry. An actual exercise awaits content review. |
-| Done through M3.1 | QA-01–QA-05 | M3 state and browser evidence includes pathway conflicts, back edits, urgent override, keyboard and layout. Repeat relevant checks when events are added. |
+| Done through M4 | QA-01–QA-05 | Flow and event tests cover re-review, provider fulfillment, checkbox exclusivity, action categories and run reset. |
+| Done | ANA-01, ANA-02 | Separate local analytics inspector with seven action categories, a zero actual revenue counter, and scoped demo events. |
 | In progress | DOC-01, DOC-02, DOC-04 | Shell and flow architecture, actual prompts and private Sites release workflow documented. Broader demo packaging is M5. |
 
 

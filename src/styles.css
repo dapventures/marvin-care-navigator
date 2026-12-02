@@ -380,3 +380,29 @@ h1 {
 .intake-details dt { color: var(--muted); font-weight: 650; }
 .intake-details dd { margin: 0; }
 .access-help .intake-details { padding: .25rem .75rem .75rem; }
+
+.analytics-inspector { margin-top: .25rem; }
+.analytics-panel {
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--white);
+  color: var(--ink);
+}
+.analytics-panel p { margin: 0 0 .75rem; line-height: 1.45; }
+.analytics-panel h2 { margin: .75rem 0 .5rem; font-size: .95rem; }
+.analytics-session { color: var(--muted); overflow-wrap: anywhere; }
+.analytics-counts { margin: 0; }
+.analytics-counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.analytics-counts dd { margin: 0; font-weight: 700; }
+.analytics-events { margin: 0; padding: 0; list-style: none; }
+.analytics-events li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.analytics-events span, .analytics-events code { display: block; overflow-wrap: anywhere; }
+.analytics-events span { color: var(--muted); }
+.analytics-events code { margin-top: .2rem; }

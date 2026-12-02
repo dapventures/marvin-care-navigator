@@ -1,14 +1,16 @@
 import { useEffect, useReducer, useRef, useState, type Dispatch, type Ref } from 'react'
 import { createRoot } from 'react-dom/client'
+import { initialDemo, reduceDemo } from './analytics'
+import { AnalyticsInspector } from './AnalyticsInspector'
 import {
-  barrierHelp, feedbackChoices, getCareCopy, getHandoffChoices, learningCopy, pathwayChoices,
+  barrierHelp, feedbackChoices, getCareCopy, getHandoffChoices, isReview, learningCopy, pathwayChoices,
   type Destination, type Feedback,
 } from './care'
-import { entryChoices, fixtures, hasUnmetSupport, type Answer, type FixtureId, type Question } from './guide'
+import { entryChoices, fixtures, hasUnmetSupport, type Choice, type Answer, type FixtureId, type Question } from './guide'
 import {
-  currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
+  canSkipOptionalContext, currentVisit, getActionKind, getAssessment, getDefaultAnswer, getDestination, getIntakeSummary,
   getLearningPathway, getQuestion, getSignals,
-  initialFlow, transition, type FlowAction,
+  type FlowAction,
 } from './onboarding'
 import './styles.css'
 
@@ -31,11 +33,23 @@ function GuideIllustration() {
   )
 }
 
-function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue' }: {
+function ChoiceContent({ choice }: { choice: Choice }) {
+  return (
+    <span>
+      <span className="choice-label">{choice.label}</span>
+      {choice.detail && <span className="choice-detail">{choice.detail}</span>}
+      {choice.access && <span className="choice-detail"><strong>Access</strong> {choice.access}</span>}
+      {choice.commitment && <span className="choice-detail"><strong>Commitment</strong> {choice.commitment}</span>}
+    </span>
+  )
+}
+
+function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue', skipContext }: {
   question: Question
   answer: Answer | undefined
   dispatch: Dispatch<FlowAction>
   submitLabel?: string
+  skipContext?: boolean
 }) {
   const [selected, setSelected] = useState(typeof answer === 'string' ? answer : '')
   const [checked, setChecked] = useState<readonly string[]>(Array.isArray(answer) ? answer : [])
@@ -43,14 +57,14 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
 
   function toggle(id: string) {
     if (checked.includes(id)) setChecked(checked.filter((item) => item !== id))
-    else if (id === 'prefer_not') setChecked([id])
-    else setChecked([...checked.filter((item) => item !== 'prefer_not'), id])
+    else if (question.exclusive?.includes(id)) setChecked([id])
+    else setChecked([...checked.filter((item) => !question.exclusive?.includes(item)), id])
   }
 
   return (
     <form onSubmit={(event) => {
       event.preventDefault()
-      if (question.multiple) dispatch({ type: 'concerns', choices: checked })
+      if (question.multiple) dispatch({ type: 'multiple', choices: checked })
       else dispatch({ type: 'answer', choice: singleChoice?.id ?? selected })
     }}>
       {!singleChoice && (
@@ -60,10 +74,7 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
               <input type={question.multiple ? 'checkbox' : 'radio'} name="answer" value={choice.id}
                 checked={question.multiple ? checked.includes(choice.id) : selected === choice.id}
                 onChange={() => question.multiple ? toggle(choice.id) : setSelected(choice.id)} />
-              <span>
-                <span className="choice-label">{choice.label}</span>
-                {choice.detail && <span className="choice-detail">{choice.detail}</span>}
-              </span>
+              <ChoiceContent choice={choice} />
             </label>
           ))}
         </fieldset>
@@ -72,6 +83,11 @@ function QuestionControls({ question, answer, dispatch, submitLabel = 'Continue'
         <button className="button primary" type="submit" disabled={!singleChoice && (question.multiple ? checked.length === 0 : !selected)}>
           {singleChoice?.label ?? submitLabel}
         </button>
+        {skipContext && (
+          <button className="button quiet" type="button" onClick={() => dispatch({ type: 'skip_context' })}>
+            Skip optional context
+          </button>
+        )}
         {question.optional && (
           <button className="button quiet" type="button" onClick={() => dispatch({ type: 'skip' })}>
             Skip this question
@@ -150,7 +166,7 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
   heading: Ref<HTMLHeadingElement>
   dispatch: Dispatch<FlowAction>
 }) {
-  const clinical = destination === 'review'
+  const clinical = isReview(destination)
   const pathway = getCareCopy(destination, signals)
   const ready = signals.readiness === 'ready'
   const choose = (choice: string) => dispatch({ type: 'answer', choice })
@@ -173,6 +189,9 @@ function CareOptions({ destination, signals, feedback, heading, dispatch }: {
         <p className="intro">You indicated that your current support is falling short or your needs have changed.</p>
       )}
       <p className="intro">{pathway.description}</p>
+      {destination === 'review' && signals.reReview && (
+        <p className="intro">The updated intake also needs review. The existing sample result stays as recorded.</p>
+      )}
       <div className="flow-actions outcome-actions">
         <button className="button primary" onClick={() => choose(ready ? 'proceed' : 'learn')}>{label}</button>
         {!ready && <button className="button secondary" onClick={() => choose('proceed')}>{pathway.cta}</button>}
@@ -230,7 +249,13 @@ function CareHandoff({ destination, answer, signals, intake, heading, dispatch }
 }
 
 function App() {
-  const [state, dispatch] = useReducer(transition, undefined, () => initialFlow())
+  const [demo, send] = useReducer(reduceDemo, undefined, () => initialDemo(crypto.randomUUID()))
+  const state = demo.flow
+  const dispatch: Dispatch<FlowAction> = (action) => send({
+    action,
+    at: new Date().toISOString(),
+    nextSessionId: action.type === 'fixture' || action.type === 'reset' ? crypto.randomUUID() : undefined,
+  })
   const { step, answer, feedback } = currentVisit(state)
   const heading = useRef<HTMLHeadingElement>(null)
   const previous = useRef(state.history[0])
@@ -303,7 +328,8 @@ function App() {
                   <p className="guide-label">{question.section}</p>
                   <StepHeading title={question.title} heading={heading} />
                   <p className="intro" id="question-prompt">{question.prompt}</p>
-                  <QuestionControls key={step} question={question} answer={getDefaultAnswer(state)} dispatch={dispatch} />
+                  <QuestionControls key={step} question={question} answer={getDefaultAnswer(state)} dispatch={dispatch}
+                    skipContext={canSkipOptionalContext(state)} />
                 </>
               )}
 
@@ -327,6 +353,12 @@ function App() {
                         ? 'The sample record has no recommendation for additional clinical review.'
                         : 'Clinical status is unknown in this sample. A clinician-reviewed result is unavailable.'}</p>
                   </section>
+                  {assessment.changed && (
+                    <div className="intake-panel">
+                      <h2>Updated intake needs review</h2>
+                      <p>Your reported context differs from the sample record. A clinician would review the updated information. The sample result stays as recorded.</p>
+                    </div>
+                  )}
                   <div className="flow-actions">
                     <button className="button primary" onClick={() => choose('continue')}>Continue to care options</button>
                   </div>
@@ -350,10 +382,9 @@ function App() {
                   <StepHeading title="Compare your support options" heading={heading} />
                   <p className="intro">Choose any option to see how it works.</p>
                   <div className="comparison-options">
-                    {pathwayChoices.map(({ id, label, detail }) => (
-                      <button className="alternative-option" key={id} onClick={() => choose(id)}>
-                        <span className="choice-label">{label}</span>
-                        <span className="choice-detail">{detail}</span>
+                    {pathwayChoices.map((choice) => (
+                      <button className="alternative-option" key={choice.id} onClick={() => choose(choice.id)}>
+                        <ChoiceContent choice={choice} />
                       </button>
                     ))}
                   </div>
@@ -383,7 +414,7 @@ function App() {
 
               {step === 'handoff' && destination && (
                 <CareHandoff destination={destination} answer={answer} signals={signals} heading={heading} dispatch={dispatch}
-                  intake={getIntakeSummary(state, ['concerns', 'duration', 'impact', 'helpfulness', 'medication'])} />
+                  intake={getIntakeSummary(state, ['concerns', 'duration', 'frequency', 'impact', 'helpfulness', 'medication'])} />
               )}
 
               {step === 'complete' && (
@@ -399,7 +430,7 @@ function App() {
                   {destination === 'existing_therapy' && (
                     <p className="intro">The current-therapist follow-up was simulated within this preview.</p>
                   )}
-                  {destination === 'review' && (
+                  {isReview(destination) && (
                     <p className="intro">The clinician review request was simulated within this preview.</p>
                   )}
                   <p className="intro">Go back to revisit the preview, or start another fictional journey.</p>
@@ -414,6 +445,7 @@ function App() {
       </main>
       <aside className="demo-dock" aria-label="Demo settings">
         <DemoControls fixture={state.fixture} dispatch={dispatch} />
+        <AnalyticsInspector demo={demo} />
       </aside>
     </>
   )

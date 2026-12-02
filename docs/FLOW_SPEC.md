@@ -1,6 +1,39 @@
 # Flow specification
 
-The correction below defines the current scope before M4. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+The final corrections and M4 section defines the current prototype. The original flow and prior milestone sections are historical reference. See the [earlier M3.1 specification](M3_1_PROPOSAL.md) for the previous rationale.
+
+## Final flow corrections and M4
+
+This section supersedes the earlier pre-M4 specification where the two differ. The earlier section records the previous implementation. Both ordinary entries require the assessment screen. Urgent support still stops the flow first.
+
+### Updated questions and flow
+
+| Node | Exact copy and response IDs | Rule |
+|---|---|---|
+| `intent` | **What would you like help with today?** Try tools on my own (`independent`), Talk with a therapist (`therapy`), Get help with medication questions (`medication`), Figure out where to start (`unsure`), Find out what my benefits cover (`benefits`). | Guided entry. The first three intents offer **Skip optional context** on the first context screen. |
+| `concerns` | **What’s been on your mind?** Stress from work or shifts (`work_stress`), Worry or anxiety (`anxiety`), Feeling down or low (`low_mood`), Trouble sleeping or resting (`sleep`), Coping with a difficult experience (`difficult_experiences`), Challenges in my personal life (`personal_challenges`), An ongoing mental health concern (`existing_concern`), Something else (`other`), Prefer not to answer (`prefer_not`). | Multi-select. The decline option is exclusive. Named concerns open duration, frequency and functional impact. The one-action optional shortcut proceeds to current support. |
+| `frequency` | **In the past two weeks, how often have these concerns come up?** A few days or less (`few_days`), Several days (`several_days`), Most days (`most_days`), Every day (`every_day`), I’m unsure (`unsure`). | Optional after duration. Appears as a separate timeline field in intake and handoff prep. |
+| `impact` | **How have these concerns affected your day-to-day activities?** My usual activities are unchanged (`little`), Some activities take more effort (`somewhat`), I’m having trouble keeping up with usual activities (`substantial`), I’m unsure (`unsure`). | Optional after frequency. Functional impact can personalize the scheduling barrier. |
+| `support` | **What support are you using now?** Self-guided CBT tools (`cbt`), 1:1 therapy (`therapy`), Mental health medication (`medication`), Another kind of support (`other_support`), No current support (`none`), I’m unsure (`unsure`), Prefer not to answer (`prefer_not`). | Multi-select. No support, unsure and decline are each exclusive. Any support opens helpfulness. Therapy opens provider. Medication opens medication questions. |
+| `cbt_reason` | **What makes self-guided support appealing right now?** I prefer to work independently (`independence`), I’m not ready to meet with someone yet (`readiness`), I need something that fits my schedule (`time`), Cost is a concern (`cost`), I want something alongside my current care (`complementary`), I’m browsing for now (`browsing`). | Optional after an explicit, first CBT selection. The answer is a future nurture signal and carries no clinical weight. |
+| `assessment` | **Review your intake summary** with separate **What you shared** and **Fictional assessment record** sections. When applicable show **Updated intake needs review** and “Your reported context differs from the sample record. A clinician would review the updated information. The sample result stays as recorded.” | A changed substantive answer about concerns, duration, frequency, functional impact, active support or support helpfulness against a recorded baseline requires re-review. Skips, uncertainty, preferences, provider identity and readiness carry no clinical weight. Unknown stays unknown. |
+
+Use the existing duration, helpfulness, provider, medication, informed preference, readiness and barrier questions where relevant. The three care cards state what the service involves, access, and expected commitment. CBT is independent and can be explored without an appointment in the demo. Therapy involves individual appointments and agreeing on timing with a therapist. Medication management involves prescriber assessment and possible follow-up, with a Marvin therapist referral and continued Marvin therapy for that program. [Marvin medication management](https://www.marvin.support/article/39-does-marvin-prescribe-medication) · [Marvin therapy access](https://www.marvin.support/article/36-what-happens-after-i-sign-up)
+
+### Final routing and scenarios
+
+1. Safety overrides all ordinary options. A recorded psychiatric review still takes precedence. If a reviewed record calls for no additional follow-up and the reported clinical context materially changes, route to an updated-intake review simulation. This requests review of new information and leaves the original result as recorded.
+2. The informed pathway choice determines ordinary routing. An existing therapist changes fulfillment for selected therapy or medication access. Having a therapist never sends someone who chooses CBT to therapy.
+3. The default `review` case is newly enrolled and has tried self-guided CBT. They use self-guided tools, lack a Marvin therapist, initially want CBT and have a fictional clinician-reviewed record calling for possible psychiatric assessment. The primary handoff simulates asking for clinician review through an access team. The `review_existing` case retains an existing Marvin therapist and routes the clinical review request through that therapist. Other fixtures retain the purposes documented below.
+4. Unresolved preference shows equal options. Readiness changes CTA emphasis, and members can keep learning and take action. The optional CBT answer supports future nurture. Future outreach can respond to reported helpfulness, changing needs, readiness and barriers. Inactivity alone carries no clinical inference.
+
+### M4 local analytics inspector
+
+The separate inspector sits under Demo controls and shows the current anonymous run in memory. It records accepted navigation and answers using allowlisted IDs. It tracks education, self-guided activation, therapy access, care continuity, clinical review, referral inquiries and simulated scheduling. All categories refer to demo actions. Actual revenue stays zero and would require a verified eligible completed billable service. The inspector captures no free text, clinical notes or real patient identifiers. A reset or fixture change clears the preceding run. The spec below defines the original flow for reference.
+
+Count **Education** when opening comparison, choosing a comparison card or requesting learning. Opening a new therapy handoff counts **Therapy access**. Confirming a fictional slot counts **Simulated scheduling**. Completing the resource preview counts **Self-guided activation**. Completing a current therapist follow-up counts **Existing care continuity**, except a referral topic counts **Referral inquiries**. Medication inquiries count as **Referral inquiries**. Completed psychiatric or updated-intake review requests count as **Clinical review**.
+
+The log includes timestamps, step IDs, choice IDs, outcome IDs and a synthetic run ID shown in the inspector. Entry, question view, committed answer, changed answer, skip, outcome, handoff and relevance events belong to the member stream. Fixture changes, fixed assessment status, urgent stops and reset belong to the demo stream. The earlier event vocabulary below remains a reference. Browser storage and network endpoints are outside this prototype.
 
 ## Pre-M4 triage correction
 

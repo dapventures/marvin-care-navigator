@@ -1,5 +1,5 @@
 # Test plan
-Status: The pre-M4 triage correction passed the revised onboarding, handoff and safety checks. Local-event verification in T08 and T11 is pending M4.
+Status: Final flow and M4 checks passed. The local event tests cover T08 and T11 for this simulation.
 | Test | Acceptance |
 |---|---|
 | T01 | Fictional CBT path shows self-guided support and alternatives |
@@ -81,3 +81,16 @@ Recorded 2026-12-02 in the triage correction commit.
 | Safety, edits and reset | Browser applied the urgent fixture following an access preview and showed 911/988 with zero member-action buttons. Back retained the simulated slot. State tests checked both entries, invalid/optional skips, the exclusive decline response, provider and result precedence, and clearing stale actions and feedback. |
 | Responsive and keyboard | Browser verified visible checkbox focus and the eight-row assessment summary at 320, 375, 430 and 1280 CSS pixels without horizontal overflow. |
 | Build and state checks | `npm test` passed all 13 state tests. `npm run build` passed. |
+
+## Final flow and M4 evidence
+
+Recorded 2026-12-02 in the M4 implementation commit.
+
+| Coverage | Method and result |
+|---|---|
+| Primary and secondary | Browser completed the new-member simulated review through an access team and the secondary review through a Marvin therapist. The fixed assessment and patient-reported history remained distinct. |
+| Intake corrections | In the browser, viewed separate frequency and functional-impact questions, combined CBT and medication, and verified exclusive decline and no-support choices. Exercised the optional CBT reason and skipped optional context while retaining the required assessment. |
+| Re-review and preference | Changed a previously reviewed duration in the browser. The original result stayed visible and the outcome offered an updated review request. State tests covered provider fulfillment without overriding CBT or medication and urgent precedence. |
+| M4 local events | State tests exercised all seven categories, fixed assessment events in demo scope, structured answer and context-skip changes, and reset and scenario isolation. In the browser, therapy access incremented on opening scheduling. Simulated scheduling incremented on slot confirmation, actual revenue stayed zero, and Start over cleared counts. |
+| Responsive | Checked the open inspector at 320, 375, 430 and 1280 CSS pixels without horizontal overflow. |
+| Build | `npm test` passed all 22 tests, including 17 flow and 5 analytics tests. `npm run build` passed. |

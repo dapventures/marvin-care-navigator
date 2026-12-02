@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsc --target ES2022 --module NodeNext --strict --outDir .test-build src/onboarding.ts && node --test tests/onboarding.test.mjs"
+    "test": "tsc --target ES2022 --module NodeNext --strict --outDir .test-build src/analytics.ts && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
